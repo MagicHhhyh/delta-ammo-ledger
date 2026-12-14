@@ -1,6 +1,6 @@
 {
   "name": "delta-ammo-ledger",
-  "version": "1.7.2",
+  "version": "1.8.0",
   "description": "三角洲子弹账本",
   "main": "main.js",
   "scripts": {

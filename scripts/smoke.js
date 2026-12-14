@@ -2,7 +2,7 @@ const {_electron:electron}=require('playwright');
 const fs=require('node:fs');const path=require('node:path');const assert=require('node:assert/strict');
 (async()=>{
 const dataDir=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'delta-ledger-test-'));
-const env={...process.env,DELTA_LEDGER_DATA:dataDir};delete env.ELECTRON_RUN_AS_NODE;
+const env={...process.env,DELTA_LEDGER_DATA:dataDir,DELTA_HISTORY_SYNC:'0'};delete env.ELECTRON_RUN_AS_NODE;
 const launchOptions=process.env.DELTA_TEST_PACKAGED?{executablePath:path.resolve('dist',`三角洲子弹账本-v${require('../package.json').version}`,'DeltaLedger.exe'),args:[],env}:{args:[path.resolve(__dirname,'..')],env};
 let app;
 try{
@@ -23,7 +23,7 @@ try{
  await page.locator('[data-view="history"]').click();await page.locator('#individual-history').evaluate(el=>el.open=true);await page.getByRole('button',{name:'明细',exact:true}).click();await page.screenshot({path:path.resolve('test-results','sale-detail.png')});await page.locator('#submit-entry').click();
  await page.locator('#history-filter').selectOption('sale');await page.locator('[data-action="void"]').first().click();await page.locator('#submit-entry').click();await page.locator('#modal').waitFor({state:'hidden'});
  snapshot=await page.evaluate(()=>window.ledgerAPI.snapshot());assert.equal(snapshot.data.state.totals.stock,200);assert.equal(snapshot.data.state.totals.profit,0);
- await page.locator('[data-view="catalog"]').click();await page.locator('[data-action="custom"]').click();await page.locator('#custom-name').fill('UI 自定义弹');await page.locator('#custom-caliber').fill('测试口径');await page.locator('#submit-entry').click();await page.locator('#modal').waitFor({state:'hidden'});await page.locator('#search').fill('UI 自定义弹');assert.equal(await page.locator('.ammo-card').count(),1);
+ await page.locator('[data-view="catalog"]').click();await page.locator('#show-unquoted').check();await page.locator('[data-action="custom"]').click();await page.locator('#custom-name').fill('UI 自定义弹');await page.locator('#custom-caliber').fill('测试口径');await page.locator('#submit-entry').click();await page.locator('#modal').waitFor({state:'hidden'});await page.locator('#search').fill('UI 自定义弹');assert.equal(await page.locator('.ammo-card').count(),1);
  assert.equal(fs.readdirSync(path.join(dataDir,'backups')).length,5);
  // 使用测试替身选择文件，实际调用同一套主进程导出/恢复逻辑。
  const exportFile=path.join(dataDir,'export-test.json'),csvFile=path.join(dataDir,'export-test.csv');

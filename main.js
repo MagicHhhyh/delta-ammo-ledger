@@ -12,8 +12,8 @@ const dataFile = path.join(dataDir,'ledger.json');
 fs.mkdirSync(path.join(dataDir,'window-state'),{recursive:true});
 app.setPath('userData',path.join(dataDir,'window-state'));
 const market = new MarketService({dataDir,catalog:catalog.items});
-const priceHistory = new PriceHistory(dataDir,catalog.items);
-priceHistory.record(market.snapshot().quotes);
+let priceHistory;
+const historySyncEnabled=process.env.DELTA_HISTORY_SYNC!=='0';
 let doc, win, queue = Promise.resolve();
 if(!app.requestSingleInstanceLock()) app.quit();
 else {
@@ -23,6 +23,7 @@ else {
       fs.mkdirSync(dataDir,{recursive:true});
       doc = fs.existsSync(dataFile) ? JSON.parse(fs.readFileSync(dataFile,'utf8')) : ledger.blank();
       ledger.validateDoc(doc,catalog.items);
+      priceHistory=new PriceHistory(dataDir,catalog.items);priceHistory.record(market.snapshot().quotes);if(historySyncEnabled)void priceHistory.syncAll(market.snapshot().quotes);
       if(!fs.existsSync(dataFile)) save(doc,false);
     } catch(error) { dialog.showErrorBox('账本未能读取','为保护原始记录，已停止启动。请从数据文件夹的 backups 恢复备份。\n'+dataFile+'\n'+error.message); app.quit(); return; }
     win = new BrowserWindow({width:1360,height:900,minWidth:1020,minHeight:720,title:'三角洲子弹账本',backgroundColor:'#101514',icon:path.join(__dirname,'app.ico'),webPreferences:{preload:path.join(__dirname,'preload.js'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
@@ -33,6 +34,7 @@ else {
   });
 }
 app.on('window-all-closed',()=>app.quit());
+app.on('before-quit',()=>{priceHistory?.close();});
 function save(next, backup=true) {
   ledger.validateDoc(next,catalog.items);
   const dir = path.join(dataDir,'backups');
@@ -46,12 +48,12 @@ function save(next, backup=true) {
   fs.renameSync(tmp,dataFile); doc = next;
   try { const files=fs.readdirSync(dir).filter(f=>/^ledger-\d+-[\da-f]+\.json$/.test(f)).sort(); for(const f of files.slice(0,-50))fs.unlinkSync(path.join(dir,f)); } catch {}
 }
-function snapshot() { return {doc,state:ledger.validateDoc(doc,catalog.items),catalog:[...catalog.items,...doc.customAmmo],dataDir,source:catalog.source,checkedAt:catalog.checkedAt,market:market.snapshot(),version:app.getVersion()}; }
+function snapshot() { return {doc,state:ledger.validateDoc(doc,catalog.items),catalog:[...catalog.items,...doc.customAmmo],dataDir,source:catalog.source,checkedAt:catalog.checkedAt,market:market.snapshot(),history:priceHistory?.status(),version:app.getVersion()}; }
 function handle(name,fn) { ipcMain.handle(name,(_event,arg)=>{const work=queue.then(async()=>{try{return {ok:true,data:await fn(arg)};}catch(e){return {ok:false,error:e.message};}});queue=work.then(()=>{});return work;}); }
 handle('snapshot',snapshot);
 // 网络请求独立于账本写入队列，断网或慢响应不阻塞买卖记录。
-ipcMain.handle('market-refresh',async()=>{const data=await market.refresh();priceHistory.record(data.quotes);return {ok:true,data};});
-handle('price-history',id=>priceHistory.get(id));
+ipcMain.handle('market-refresh',async()=>{const data=await market.refresh();priceHistory.record(data.quotes);if(historySyncEnabled)void priceHistory.syncAll(data.quotes);return {ok:true,data};});
+ipcMain.handle('price-history',async(_event,arg)=>{try{const id=typeof arg==='string'?arg:arg?.id,range=typeof arg==='string'?'7d':arg?.range||'7d';const cached=priceHistory.get(id,range);if(historySyncEnabled)await priceHistory.sync(id,market.snapshot().quotes[id]);return {ok:true,data:priceHistory.get(id,range)};}catch(e){return {ok:false,error:e.message};}});
 handle('market-source',()=>shell.openExternal('https://moligod.com/ammo-realtime'));
 handle('record',command=>{save(ledger.append(doc,command,catalog.items));return snapshot();});
 handle('batch-action',async command=>{

@@ -2,11 +2,11 @@ const {_electron:electron}=require('playwright');
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),assert=require('node:assert/strict');
 const Mail=require('../mail');
 (async()=>{
- const dataDir=fs.mkdtempSync(path.join(os.tmpdir(),'delta-mail-ui-'));const env={...process.env,DELTA_LEDGER_DATA:dataDir};delete env.ELECTRON_RUN_AS_NODE;
+ const dataDir=fs.mkdtempSync(path.join(os.tmpdir(),'delta-mail-ui-'));const env={...process.env,DELTA_LEDGER_DATA:dataDir,DELTA_HISTORY_SYNC:'0'};delete env.ELECTRON_RUN_AS_NODE;
  const launch=process.env.DELTA_TEST_PACKAGED?{executablePath:path.resolve('dist',`三角洲子弹账本-v${require('../package.json').version}`,'DeltaLedger.exe'),args:[],env}:{args:[path.resolve(__dirname,'..')],env};
  let app;
  try{
-  app=await electron.launch(launch);const page=await app.firstWindow();page.setDefaultTimeout(15000);const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.locator('.pnl-stats .stat').first().waitFor();
+  app=await electron.launch(launch);const page=await app.firstWindow();page.setDefaultTimeout(15000);const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.locator('.pnl-stats .stat').first().waitFor();await page.evaluate(()=>{showUnquoted=true;render();});
   await page.locator('#quick-buy').click();await page.locator('#ammo-search').fill('M855A1');await page.locator('#entry-ammo').selectOption('556x45mmm855a1-636');
   assert.equal(await page.locator('#entry-unit').inputValue(),'mail');assert.equal(await page.locator('#entry-stack').inputValue(),'60');assert.match(await page.locator('#unit-conversion').innerText(),/4,620/);
   await page.locator('#entry-qty').fill('2');await page.locator('#entry-price').fill('100');await page.locator('#entry-date').fill(Mail.localTime(new Date(Date.now()-35*Mail.DAY_MS)));

@@ -9,4 +9,5 @@ release/
 ledger.json
 market-cache.json
 price-history.json
+prices.sqlite*
 backups/

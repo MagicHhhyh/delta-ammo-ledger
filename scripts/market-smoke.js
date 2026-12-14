@@ -5,12 +5,12 @@ const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),asse
  const now=Date.now();
  const payload={generated_at:now,items:[{id:636,name:'5.56x45mm M855A1',grade:4,latest_price:1234,today_low_price:1200,today_high_price:1400,today_price_day_key:'2026-12-14',created_at:now},{id:1,name:'5.56x45mm M995',grade:5,latest_price:4321,created_at:now},{id:2,name:'12 Gauge独头 AP-20',grade:4,latest_price:711,created_at:now}]};
  fs.writeFileSync(path.join(dataDir,'market-cache.json'),JSON.stringify({version:1,fetchedAt:now,payload}));
- const env={...process.env,DELTA_LEDGER_DATA:dataDir};delete env.ELECTRON_RUN_AS_NODE;
+ const env={...process.env,DELTA_LEDGER_DATA:dataDir,DELTA_HISTORY_SYNC:'0'};delete env.ELECTRON_RUN_AS_NODE;
  let app;
  try{
   app=await electron.launch({args:[path.resolve(__dirname,'..')],env});
   const page=await app.firstWindow();page.setDefaultTimeout(15000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.locator('.pnl-stats .stat').first().waitFor();
+  await page.locator('.pnl-stats .stat').first().waitFor();await page.evaluate(()=>{showUnquoted=true;render();});
   await page.waitForFunction(()=>!marketBusy);
   await app.evaluate(({BrowserWindow})=>{const window=BrowserWindow.getAllWindows()[0];window.webContents.executeJavaScript('');});
   await page.evaluate(m=>{model.market=m;window.fixtureMarket=m;refreshMarket=async()=>{model.market=window.fixtureMarket;render();};},{...require('../market').parseMarket(payload,require('../catalog.json').items),fetchedAt:now,error:'离线测试：保留缓存报价'});
