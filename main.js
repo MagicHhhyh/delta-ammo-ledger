@@ -54,6 +54,13 @@ ipcMain.handle('market-refresh',async()=>{const data=await market.refresh();pric
 handle('price-history',id=>priceHistory.get(id));
 handle('market-source',()=>shell.openExternal('https://moligod.com/ammo-realtime'));
 handle('record',command=>{save(ledger.append(doc,command,catalog.items));return snapshot();});
+handle('batch-action',async command=>{
+  const next=ledger.batchAction(doc,command,catalog.items),group=ledger.purchaseGroups(doc,catalog.items).find(g=>g.id===command.groupId);
+  const action={edit:'修改',void:'撤销',delete:'撤销并删除'}[command.action],items=[...catalog.items,...doc.customAmmo],oldName=items.find(a=>a.id===group.ammoId)?.name;
+  const detail=command.action==='edit'?`改为：${items.find(a=>a.id===command.entry.ammoId)?.name}\n数量：${command.entry.quantity} ${ {mail:'封',slot:'格',round:'发'}[command.entry.unit]}\n购入单价：${command.entry.price} / 发\n购入时间：${command.entry.date.replace('T',' ')}`:'整批操作会同时处理本次录入的全部邮件。';
+  const result=await dialog.showMessageBox(win,{type:command.action==='edit'?'question':'warning',title:`整批${action}`,buttons:['取消',`确认${action}`],defaultId:0,cancelId:0,message:`${action}这批 ${oldName}？`,detail:`原记录：${group.batches.length} 封／批，共 ${group.qty.toLocaleString('zh-CN')} 发\n${detail}\n\n保存前自动备份；任一邮件校验不通过时整批不修改。`});
+  if(result.response!==1)return null;save(next);return snapshot();
+});
 handle('delete-record',async id=>{
   const next=ledger.deleteVoided(doc,id,catalog.items);
   const event=doc.events.find(e=>e.id===id),name=[...catalog.items,...doc.customAmmo].find(a=>a.id===event.ammoId)?.name||'再次卡邮件记录';

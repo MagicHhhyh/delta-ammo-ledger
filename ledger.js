@@ -32,7 +32,7 @@ function validateDoc(doc,catalog){
     if(e.type==='purchase'){
       assert(known.has(e.ammoId),'存在未知子弹，请先添加到子弹库');integer(e.qty,'数量',1,10000000);integer(e.unitCost,'购入单价',1);integer(e.qty*e.unitCost,'购入总成本');
       const size=e.mail?.stackSize??Mail.stackSize(known.get(e.ammoId));integer(size,'每格发数',1,10000);
-      if(e.mail!==undefined){assert(e.mail&&typeof e.mail==='object','邮件格式不正确');assert(e.qty<=Mail.capacity(size),'单封邮件超过77格容量');}
+      if(e.mail!==undefined){assert(e.mail&&typeof e.mail==='object','邮件格式不正确');if(e.mail.groupId!==undefined)assert(typeof e.mail.groupId==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(e.mail.groupId),'购入批次编号无效');assert(e.qty<=Mail.capacity(size),'单封邮件超过77格容量');}
       const b={...e,eventIndex,remaining:e.qty,voided:false,stackSize:size,capacity:Mail.capacity(size),expiresAt:Mail.expiresAt(e.date),mailCostRemaining:0,renewalIds:[]};batches.push(b);byId.set(e.id,b);
     }else if(e.type==='renewal'){
       const b=byId.get(e.batchId);assert(b&&b.type==='purchase'&&!b.voided&&b.remaining>0,'该邮件不存在或已售罄');integer(e.fee,'再次卡邮件总损耗');
@@ -102,4 +102,29 @@ function deleteVoided(doc,id,catalog){
   assert(active(before)===active(after),'删除会改变有效交易或库存，请先处理关联记录');
   return next;
 }
-module.exports={blank,validateDoc,append,money,deleteVoided};
+function purchaseGroups(doc,catalog){
+  const state=validateDoc(doc,catalog),map=new Map();
+  for(const b of state.batches){const key=b.mail?.groupId||b.id;if(!map.has(key))map.set(key,{id:key,ammoId:b.ammoId,date:b.date,unitCost:b.unitCost,stackSize:b.stackSize,note:b.note,batches:[],qty:0,remaining:0,cost:0});const g=map.get(key);g.batches.push(b);g.qty+=b.qty;g.remaining+=b.remaining;g.cost+=b.qty*b.unitCost;}
+  return [...map.values()];
+}
+function batchAction(doc,command,catalog){
+  const group=purchaseGroups(doc,catalog).find(g=>g.id===command.groupId);assert(group,'该购入批次不存在');
+  const ids=new Set(group.batches.map(b=>b.id)),before=validateDoc(doc,catalog);
+  const linked=before.sales.some(s=>s.allocations.some(a=>ids.has(a.batchId)))||before.renewals.some(r=>ids.has(r.batchId));
+  if(command.action==='void'){
+    let next=structuredClone(doc);for(const b of group.batches.filter(b=>!b.voided))next=append(next,{type:'void',targetId:b.id,date:command.date,note:'整批撤销'},catalog);return next;
+  }
+  if(command.action==='delete'){
+    assert(!linked,'该批次有关联卖出或再次卡邮件记录，请先处理关联记录后再整批删除');
+    let next=batchAction(doc,{...command,action:'void'},catalog);for(const b of group.batches)next=deleteVoided(next,b.id,catalog);return next;
+  }
+  assert(command.action==='edit','批次操作不支持');assert(!group.batches.some(b=>b.voided),'该批次已有撤销记录，请重新购入或先整批删除');assert(!linked,'该批次有关联卖出或再次卡邮件记录，请先处理关联记录后再修改');
+  const generated=append({...blank(),customAmmo:doc.customAmmo},{...command.entry,type:'purchase'},catalog).events;
+  for(let i=0;i<generated.length;i++){if(group.batches[i])generated[i].id=group.batches[i].id;if(generated[i].mail)generated[i].mail.groupId=group.id;}
+  const next=structuredClone(doc),index=next.events.findIndex(e=>ids.has(e.id));next.events=next.events.filter(e=>!ids.has(e.id));next.events.splice(index,0,...generated);
+  const after=validateDoc(next,catalog),newIds=new Set(generated.map(e=>e.id));
+  const outside=(state,excluded)=>JSON.stringify(['batches','sales','renewals'].map(key=>state[key].filter(e=>!excluded.has(e.id)).map(e=>{const copy={...e};delete copy.eventIndex;return copy;})));
+  assert(outside(before,ids)===outside(after,newIds),'修改会影响其他交易的成本分摊，请先处理关联卖出');
+  return next;
+}
+module.exports={blank,validateDoc,append,money,deleteVoided,purchaseGroups,batchAction};
