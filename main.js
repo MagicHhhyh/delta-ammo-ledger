@@ -54,6 +54,13 @@ ipcMain.handle('market-refresh',async()=>{const data=await market.refresh();pric
 handle('price-history',id=>priceHistory.get(id));
 handle('market-source',()=>shell.openExternal('https://moligod.com/ammo-realtime'));
 handle('record',command=>{save(ledger.append(doc,command,catalog.items));return snapshot();});
+handle('delete-record',async id=>{
+  const next=ledger.deleteVoided(doc,id,catalog.items);
+  const event=doc.events.find(e=>e.id===id),name=[...catalog.items,...doc.customAmmo].find(a=>a.id===event.ammoId)?.name||'再次卡邮件记录';
+  const result=await dialog.showMessageBox(win,{type:'warning',title:'删除已撤销记录',buttons:['取消','删除记录'],defaultId:0,cancelId:0,message:`删除这条已撤销的${{purchase:'购入',sale:'卖出',renewal:'再次卡邮件'}[event.type]}记录？`,detail:`${name}\n时间：${event.date.replace('T',' ')}\n编号：${event.id.slice(0,8)}\n\n删除后不再显示在账本和导出明细中，不影响当前库存及收益。删除前会自动备份，可从备份恢复。`});
+  if(result.response!==1)return null;
+  save(next);return snapshot();
+});
 handle('custom-ammo',a=>{
   const next = structuredClone(doc);
   next.customAmmo.push({id:'custom-'+randomUUID(),name:String(a.name||'').trim(),caliber:String(a.caliber||'').trim(),level:Number(a.level)});

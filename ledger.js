@@ -93,4 +93,13 @@ function append(doc,command,catalog){
   else if(command.type==='void')next.events.push({...base(),targetId:command.targetId});
   else throw new Error('交易类型不支持');validateDoc(next,catalog);return next;
 }
-module.exports={blank,validateDoc,append,money};
+function deleteVoided(doc,id,catalog){
+  const before=validateDoc(doc,catalog),records=[...before.batches,...before.sales,...before.renewals];
+  const target=records.find(e=>e.id===id);assert(target&&target.voided,'只能删除已撤销的记录，请先撤销再删除');
+  const next=structuredClone(doc);next.events=next.events.filter(e=>e.id!==id&&!(e.type==='void'&&e.targetId===id));
+  let after;try{after=validateDoc(next,catalog);}catch{throw new Error('该记录仍有关联历史，请先删除关联的已撤销卖出或再次卡邮件记录');}
+  const active=state=>JSON.stringify({totals:state.totals,...Object.fromEntries(['batches','sales','renewals'].map(key=>[key,state[key].filter(e=>!e.voided).map(e=>{const item={...e};delete item.eventIndex;return item;})]))});
+  assert(active(before)===active(after),'删除会改变有效交易或库存，请先处理关联记录');
+  return next;
+}
+module.exports={blank,validateDoc,append,money,deleteVoided};
