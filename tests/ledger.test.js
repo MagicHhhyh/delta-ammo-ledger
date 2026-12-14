@@ -1,0 +1,20 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {blank,append,validateDoc,money}=require('../ledger');
+const catalog=[{id:'ammo',name:'测试子弹'}];
+const buy=(d,qty,price,date='2026-12-01T10:00')=>append(d,{type:'purchase',ammoId:'ammo',qty,price,date},catalog);
+const sell=(d,qty,price,fee='0',batchId=null,date='2026-12-02T10:00')=>append(d,{type:'sale',ammoId:'ammo',qty,price,fee,batchId,date},catalog);
+const state=d=>validateDoc(d,catalog);
+const undo=(d,id)=>append(d,{type:'void',targetId:id,date:'2026-12-03T10:00'},catalog);
+test('不同买价分批，跨批卖出按 FIFO 结算，只扣已售成本',()=>{
+ let d=buy(blank(),100,'100');d=buy(d,100,'200','2026-12-01T11:00');d=sell(d,150,'300','1000');
+ const s=state(d);assert.deepEqual(s.batches.map(b=>b.remaining),[0,50]);assert.equal(s.sales[0].cost,2000000);assert.equal(s.totals.profit,2400000);assert.equal(s.totals.inventoryCost,1000000);assert.equal(s.totals.purchaseCost,s.totals.soldCost+s.totals.inventoryCost);
+});
+test('指定高成本批次卖出，低成本批次保留',()=>{let d=buy(buy(blank(),100,'100'),100,'200');d=sell(d,30,'250','100',d.events[1].id);assert.deepEqual(state(d).batches.map(b=>b.remaining),[100,70]);assert.equal(state(d).sales[0].profit,140000);});
+test('部分卖出多次与撤销，恢复原始批次库存和收益',()=>{let d=buy(blank(),100,'12.34');d=sell(d,30,'15.67','1.23');const saleId=d.events.at(-1).id;d=sell(d,20,'11.00','0');assert.equal(state(d).totals.stock,50);d=undo(d,saleId);assert.equal(state(d).totals.stock,80);assert.equal(state(d).totals.profit,-2680);assert.equal(state(d).totals.fees,0);assert.throws(()=>undo(d,d.events[0].id),/已有卖出/);d=undo(d,d.events.find(e=>e.type==='sale'&&e.id!==saleId).id);d=undo(d,d.events[0].id);assert.equal(state(d).totals.inventoryCost,0);assert.equal(state(d).totals.stock,0);});
+test('拒绝超卖、错误时间、手续费超额和未知子弹，原始文档不变',()=>{const d=buy(blank(),10,'5');const copy=JSON.stringify(d);assert.throws(()=>sell(d,11,'6'),/库存不足/);assert.throws(()=>sell(d,1,'6','7'),/手续费/);assert.throws(()=>sell(d,1,'6','0',null,'2026-11-01T10:00'),/库存不足/);assert.throws(()=>buy(d,1,'5','2026-02-30T10:00'),/时间/);assert.throws(()=>append(d,{type:'purchase',ammoId:'missing',qty:1,price:'2',date:'2026-12-01T10:00'},catalog),/未知子弹/);assert.equal(JSON.stringify(d),copy);});
+test('金额使用整数，拒绝负数、小数数量、溢出与非法备份',()=>{assert.equal(money('12.34'),1234);assert.equal(money('0.1'),10);for(const v of ['1.234','-1','NaN','','1e3'])assert.throws(()=>money(v));assert.throws(()=>buy(blank(),1.5,'1'));assert.throws(()=>buy(blank(),10000000,'900000000000'));const d=buy(blank(),10,'1');const bad=structuredClone(d);bad.events.push({...bad.events[0]});assert.throws(()=>state(bad),/编号/);assert.throws(()=>state({...d,schemaVersion:99}),/版本/);});
+test('备份往返重放结果一致，撤销记录无法重复撤销',()=>{let d=sell(buy(blank(),120,'1000'),40,'1200','800');d=undo(d,d.events.at(-1).id);assert.deepEqual(state(JSON.parse(JSON.stringify(d))),state(d));assert.throws(()=>undo(d,d.events[1].id),/已撤销/);});
+test('FIFO 按购入时间排序，支持补录更早购入',()=>{let d=buy(blank(),10,'200','2026-12-01T12:00');d=buy(d,10,'100','2026-12-01T09:00');d=sell(d,10,'250');assert.equal(state(d).sales[0].cost,100000);assert.deepEqual(state(d).batches.map(b=>b.remaining),[10,0]);});
+test('自定义子弹经过相同库存与金额校验',()=>{let d=blank();d.customAmmo.push({id:'custom-test',name:'新子弹',caliber:'5.56',level:4});d=append(d,{type:'purchase',ammoId:'custom-test',qty:10,price:'100',date:'2026-12-01T10:00'},catalog);assert.equal(state(d).totals.stock,10);});
+test('导入记录编号不能包含界面标记',()=>{const d=buy(blank(),10,'1');d.events[0].id='"><img>';assert.throws(()=>state(d),/编号/);});

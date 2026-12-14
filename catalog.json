@@ -1,0 +1,720 @@
+{
+  "source": "https://sjz.u79.cn/ammo/",
+  "checkedAt": "2026-12-14",
+  "items": [
+    {
+      "id": "50bmgm903slap-b1470",
+      "name": ".50 BMG M903 SLAP",
+      "caliber": ".50 BMG",
+      "level": 7
+    },
+    {
+      "id": "338lapmagap-b4",
+      "name": ".338 Lap Mag AP",
+      "caliber": ".338 Lap Mag",
+      "level": 6
+    },
+    {
+      "id": "50bmgm10razor-b1471",
+      "name": ".50 BMG M10 RAZOR",
+      "caliber": ".50 BMG",
+      "level": 6
+    },
+    {
+      "id": "50bmgm3k0-b1472",
+      "name": ".50 BMG M3 K-0",
+      "caliber": ".50 BMG",
+      "level": 6
+    },
+    {
+      "id": "68x51mmap-b1",
+      "name": "6.8x51mm AP",
+      "caliber": "6.8x51mm",
+      "level": 6
+    },
+    {
+      "id": "762x51mmm61-b2",
+      "name": "7.62x51mm M61",
+      "caliber": "7.62x51mm",
+      "level": 6
+    },
+    {
+      "id": "762x54rsnb-b3",
+      "name": "7.62x54R SNB",
+      "caliber": "7.62x54mm",
+      "level": 6
+    },
+    {
+      "id": "300blk5-1221",
+      "name": ".300 BLK TAC-TX",
+      "caliber": "7.62x35mm",
+      "level": 5
+    },
+    {
+      "id": "300blkttv-1395",
+      "name": ".300 BLK TTV",
+      "caliber": "7.62x35mm",
+      "level": 5
+    },
+    {
+      "id": "45acpsuper-1379",
+      "name": ".45 ACP Super",
+      "caliber": ".45 ACP",
+      "level": 5
+    },
+    {
+      "id": "50aeap-b1319",
+      "name": ".50 AE AP",
+      "caliber": ".50 AE",
+      "level": 5
+    },
+    {
+      "id": "127x55mmps12b-626",
+      "name": "12.7x55mm PS12B",
+      "caliber": "12.7x55mm",
+      "level": 5
+    },
+    {
+      "id": "46x30mmapst-1358",
+      "name": "4.6x30mm AP ST",
+      "caliber": "4.6x30mm",
+      "level": 5
+    },
+    {
+      "id": "46x30mmapsx-668",
+      "name": "4.6x30mm AP SX",
+      "caliber": "4.6x30mm",
+      "level": 5
+    },
+    {
+      "id": "4570govtftx-1210",
+      "name": "45-70 Govt FTX",
+      "caliber": ".45-70mm",
+      "level": 5
+    },
+    {
+      "id": "545x39mmbs-629",
+      "name": "5.45x39mm BS",
+      "caliber": "5.45x39mm",
+      "level": 5
+    },
+    {
+      "id": "545x39mmbsst-b1473",
+      "name": "5.45x39mm BS ST+",
+      "caliber": "5.45x39mm",
+      "level": 5
+    },
+    {
+      "id": "556x45mmm995-635",
+      "name": "5.56x45mm M995",
+      "caliber": "5.56x45mm",
+      "level": 5
+    },
+    {
+      "id": "57x28mmss190-640",
+      "name": "5.7x28mm SS190",
+      "caliber": "5.7x28mm",
+      "level": 5
+    },
+    {
+      "id": "58x42mmdvc12-646",
+      "name": "5.8x42mm DVC12",
+      "caliber": "5.8x42mm",
+      "level": 5
+    },
+    {
+      "id": "58x42mmdvc12p-b1505",
+      "name": "5.8x42mm DVC12+P",
+      "caliber": "5.8x42mm",
+      "level": 5
+    },
+    {
+      "id": "68x51mmhybrid-648",
+      "name": "6.8x51mm Hybrid",
+      "caliber": "6.8x51mm",
+      "level": 5
+    },
+    {
+      "id": "68x51mmplyiii-b1506",
+      "name": "6.8x51mm PLY-III",
+      "caliber": "6.8x51mm",
+      "level": 5
+    },
+    {
+      "id": "762x39mmap-652",
+      "name": "7.62x39mm AP",
+      "caliber": "7.62x39mm",
+      "level": 5
+    },
+    {
+      "id": "762x39mmsub5-b1339",
+      "name": "7.62x39mm SUB_5",
+      "caliber": "7.62x39mm",
+      "level": 5
+    },
+    {
+      "id": "762x51mmls-b1699",
+      "name": "7.62x51mm LS",
+      "caliber": "7.62x51mm",
+      "level": 5
+    },
+    {
+      "id": "762x51mmm62-657",
+      "name": "7.62x51mm M62",
+      "caliber": "7.62x51mm",
+      "level": 5
+    },
+    {
+      "id": "762x54rbt-658",
+      "name": "7.62x54R BT",
+      "caliber": "7.62x54mm",
+      "level": 5
+    },
+    {
+      "id": "9x19mm7n30-b1756",
+      "name": "9x19mm 7N30",
+      "caliber": "9x19mm",
+      "level": 5
+    },
+    {
+      "id": "9x39mmbp-666",
+      "name": "9x39mm BP",
+      "caliber": "9x39mm",
+      "level": 5
+    },
+    {
+      "id": "tanxianweisanshejianshi-b1340",
+      "name": "碳纤维散射箭矢",
+      "caliber": "复合弓箭矢",
+      "level": 5
+    },
+    {
+      "id": "tanxianweichuanjiajianshi-673",
+      "name": "碳纤维穿甲箭矢",
+      "caliber": "复合弓箭矢",
+      "level": 5
+    },
+    {
+      "id": "300blk4-1222",
+      "name": ".300 BLK FMJ",
+      "caliber": "7.62x35mm",
+      "level": 4
+    },
+    {
+      "id": "300blktiv-1389",
+      "name": ".300 BLK TIV",
+      "caliber": "7.62x35mm",
+      "level": 4
+    },
+    {
+      "id": "300blksub4-b1342",
+      "name": ".300BLK SUB_4",
+      "caliber": "7.62x35mm",
+      "level": 4
+    },
+    {
+      "id": "357magnumfmj-608",
+      "name": ".357 Magnum FMJ",
+      "caliber": ".357 Magnum",
+      "level": 4
+    },
+    {
+      "id": "45acpap-611",
+      "name": ".45 ACP AP",
+      "caliber": ".45 ACP",
+      "level": 4
+    },
+    {
+      "id": "45acpct-b1510",
+      "name": ".45 ACP CT",
+      "caliber": ".45 ACP",
+      "level": 4
+    },
+    {
+      "id": "50aefmj-614",
+      "name": ".50 AE FMJ",
+      "caliber": ".50 AE",
+      "level": 4
+    },
+    {
+      "id": "12gaugedart-1359",
+      "name": "12 Gauge DART",
+      "caliber": "12 Gauge",
+      "level": 4
+    },
+    {
+      "id": "12gaugedutouapx-b1321",
+      "name": "12 Gauge 独头 APX",
+      "caliber": "12 Gauge",
+      "level": 4
+    },
+    {
+      "id": "12gaugelongxidan-619",
+      "name": "12 Gauge 龙息弹",
+      "caliber": "12 Gauge",
+      "level": 4
+    },
+    {
+      "id": "12gaugedutouap20-620",
+      "name": "12 Gauge独头 AP-20",
+      "caliber": "12 Gauge",
+      "level": 4
+    },
+    {
+      "id": "127x55mmpd12shuangtoudan-627",
+      "name": "12.7x55mm PD12双头弹",
+      "caliber": "12.7x55mm",
+      "level": 4
+    },
+    {
+      "id": "127x55mmps12-1070",
+      "name": "12.7x55mm PS12",
+      "caliber": "12.7x55mm",
+      "level": 4
+    },
+    {
+      "id": "46x30mmct-1360",
+      "name": "4.6x30mm CT",
+      "caliber": "4.6x30mm",
+      "level": 4
+    },
+    {
+      "id": "46x30mmfmjst-1361",
+      "name": "4.6x30mm FMJ ST",
+      "caliber": "4.6x30mm",
+      "level": 4
+    },
+    {
+      "id": "46x30mmfmjsx-669",
+      "name": "4.6x30mm FMJ SX",
+      "caliber": "4.6x30mm",
+      "level": 4
+    },
+    {
+      "id": "4570govtfmj-1211",
+      "name": "45-70 Govt FMJ",
+      "caliber": ".45-70mm",
+      "level": 4
+    },
+    {
+      "id": "545x39mmbt-630",
+      "name": "5.45x39mm BT",
+      "caliber": "5.45x39mm",
+      "level": 4
+    },
+    {
+      "id": "545x39mmbtp-b1320",
+      "name": "5.45x39mm BT +P",
+      "caliber": "5.45x39mm",
+      "level": 4
+    },
+    {
+      "id": "545x39mmbtst-b1453",
+      "name": "5.45x39mm BT ST",
+      "caliber": "5.45x39mm",
+      "level": 4
+    },
+    {
+      "id": "545x39mmspall-1390",
+      "name": "5.45x39mm SPALL",
+      "caliber": "5.45x39mm",
+      "level": 4
+    },
+    {
+      "id": "556x45mmcinder-1388",
+      "name": "5.56x45mm CINDER",
+      "caliber": "5.56x45mm",
+      "level": 4
+    },
+    {
+      "id": "556x45mmm855a1-636",
+      "name": "5.56x45mm M855A1",
+      "caliber": "5.56x45mm",
+      "level": 4
+    },
+    {
+      "id": "556x45mmm855a1apc-b1452",
+      "name": "5.56x45mm M855A1 APC+",
+      "caliber": "5.56x45mm",
+      "level": 4
+    },
+    {
+      "id": "57x28mmht-b1701",
+      "name": "5.7x28mm HT+",
+      "caliber": "5.7x28mm",
+      "level": 4
+    },
+    {
+      "id": "57x28mmss193-641",
+      "name": "5.7x28mm SS193",
+      "caliber": "5.7x28mm",
+      "level": 4
+    },
+    {
+      "id": "58x42mmdbp10-643",
+      "name": "5.8x42mm DBP10",
+      "caliber": "5.8x42mm",
+      "level": 4
+    },
+    {
+      "id": "58x42mmdbp10p-b1507",
+      "name": "5.8x42mm DBP10+P",
+      "caliber": "5.8x42mm",
+      "level": 4
+    },
+    {
+      "id": "68x51mmfmj-647",
+      "name": "6.8x51mm FMJ",
+      "caliber": "6.8x51mm",
+      "level": 4
+    },
+    {
+      "id": "68x51mmplyii-b1509",
+      "name": "6.8x51mm PLY-II",
+      "caliber": "6.8x51mm",
+      "level": 4
+    },
+    {
+      "id": "762x39mmbp-653",
+      "name": "7.62x39mm BP",
+      "caliber": "7.62x39mm",
+      "level": 4
+    },
+    {
+      "id": "762x39mmsub4-b1341",
+      "name": "7.62x39mm SUB_4",
+      "caliber": "7.62x39mm",
+      "level": 4
+    },
+    {
+      "id": "762x51mmm80-654",
+      "name": "7.62x51mm M80",
+      "caliber": "7.62x51mm",
+      "level": 4
+    },
+    {
+      "id": "762x54rlps-659",
+      "name": "7.62x54R LPS",
+      "caliber": "7.62x54mm",
+      "level": 4
+    },
+    {
+      "id": "9x19mmct-b1511",
+      "name": "9x19mm CT",
+      "caliber": "9x19mm",
+      "level": 4
+    },
+    {
+      "id": "9x19mmpbp-661",
+      "name": "9x19mm PBP",
+      "caliber": "9x19mm",
+      "level": 4
+    },
+    {
+      "id": "9x39mmpab9-b1508",
+      "name": "9x39mm PAB-9",
+      "caliber": "9x39mm",
+      "level": 4
+    },
+    {
+      "id": "9x39mmsp6-667",
+      "name": "9x39mm SP6",
+      "caliber": "9x39mm",
+      "level": 4
+    },
+    {
+      "id": "tanxianweicigujianshi-671",
+      "name": "碳纤维刺骨箭矢",
+      "caliber": "复合弓箭矢",
+      "level": 4
+    },
+    {
+      "id": "300blk3-1223",
+      "name": ".300 BLK V-Max",
+      "caliber": "7.62x35mm",
+      "level": 3
+    },
+    {
+      "id": "300blksub3-b1343",
+      "name": ".300BLK SUB_3",
+      "caliber": "7.62x35mm",
+      "level": 3
+    },
+    {
+      "id": "357magnum9haosansheshudan-606",
+      "name": ".357 Magnum 9号霰射\"鼠弹\"",
+      "caliber": ".357 Magnum",
+      "level": 3
+    },
+    {
+      "id": "357magnumjhp-605",
+      "name": ".357 Magnum JHP",
+      "caliber": ".357 Magnum",
+      "level": 3
+    },
+    {
+      "id": "45acpfmj-612",
+      "name": ".45 ACP FMJ",
+      "caliber": ".45 ACP",
+      "level": 3
+    },
+    {
+      "id": "45acprip-613",
+      "name": ".45 ACP RIP",
+      "caliber": ".45 ACP",
+      "level": 3
+    },
+    {
+      "id": "50aejhp-615",
+      "name": ".50 AE JHP",
+      "caliber": ".50 AE",
+      "level": 3
+    },
+    {
+      "id": "12gauge85haomiludan-623",
+      "name": "12 Gauge 8.5毫米鹿弹",
+      "caliber": "12 Gauge",
+      "level": 3
+    },
+    {
+      "id": "12gaugejianxingdan-622",
+      "name": "12 Gauge 箭形弹",
+      "caliber": "12 Gauge",
+      "level": 3
+    },
+    {
+      "id": "12gaugedutouftx-621",
+      "name": "12 Gauge独头 FTX",
+      "caliber": "12 Gauge",
+      "level": 3
+    },
+    {
+      "id": "127x55mmps12a-625",
+      "name": "12.7x55mm PS12A",
+      "caliber": "12.7x55mm",
+      "level": 3
+    },
+    {
+      "id": "46x30mmsubsonicsx-670",
+      "name": "4.6x30mm Subsonic SX",
+      "caliber": "4.6x30mm",
+      "level": 3
+    },
+    {
+      "id": "4570govtrn-1212",
+      "name": "45-70 Govt RN",
+      "caliber": ".45-70mm",
+      "level": 3
+    },
+    {
+      "id": "545x39mmps-631",
+      "name": "5.45x39mm PS",
+      "caliber": "5.45x39mm",
+      "level": 3
+    },
+    {
+      "id": "556x45mmm855-1069",
+      "name": "5.56x45mm M855",
+      "caliber": "5.56x45mm",
+      "level": 3
+    },
+    {
+      "id": "556x45mmm855apc-b1451",
+      "name": "5.56x45mm M855 APC",
+      "caliber": "5.56x45mm",
+      "level": 3
+    },
+    {
+      "id": "57x28mmht-1385",
+      "name": "5.7x28mm HT",
+      "caliber": "5.7x28mm",
+      "level": 3
+    },
+    {
+      "id": "57x28mml191-642",
+      "name": "5.7x28mm L191",
+      "caliber": "5.7x28mm",
+      "level": 3
+    },
+    {
+      "id": "57x28mmr37f-637",
+      "name": "5.7x28mm R37.F",
+      "caliber": "5.7x28mm",
+      "level": 3
+    },
+    {
+      "id": "58x42mmdvp88-644",
+      "name": "5.8x42mm DVP88",
+      "caliber": "5.8x42mm",
+      "level": 3
+    },
+    {
+      "id": "68x51mmplyi-b1513",
+      "name": "6.8x51mm PLY-I",
+      "caliber": "6.8x51mm",
+      "level": 3
+    },
+    {
+      "id": "762x39mmps-649",
+      "name": "7.62x39mm PS",
+      "caliber": "7.62x39mm",
+      "level": 3
+    },
+    {
+      "id": "762x51mmbpz-655",
+      "name": "7.62x51mm BPZ",
+      "caliber": "7.62x51mm",
+      "level": 3
+    },
+    {
+      "id": "762x54rt46m-660",
+      "name": "7.62x54R T46M",
+      "caliber": "7.62x54mm",
+      "level": 3
+    },
+    {
+      "id": "9x19mmap63-662",
+      "name": "9x19mm AP6.3",
+      "caliber": "9x19mm",
+      "level": 3
+    },
+    {
+      "id": "9x19mmrip-663",
+      "name": "9x19mm RIP",
+      "caliber": "9x19mm",
+      "level": 3
+    },
+    {
+      "id": "9x39mmpab7-b1512",
+      "name": "9x39mm PAB-7",
+      "caliber": "9x39mm",
+      "level": 3
+    },
+    {
+      "id": "9x39mmsp5-665",
+      "name": "9x39mm SP5",
+      "caliber": "9x39mm",
+      "level": 3
+    },
+    {
+      "id": "boxianliuyejianshi-672",
+      "name": "玻纤柳叶箭矢",
+      "caliber": "复合弓箭矢",
+      "level": 3
+    },
+    {
+      "id": "357magnumhp-607",
+      "name": ".357 Magnum HP",
+      "caliber": ".357 Magnum",
+      "level": 2
+    },
+    {
+      "id": "45acpjhp-609",
+      "name": ".45 ACP JHP",
+      "caliber": ".45 ACP",
+      "level": 2
+    },
+    {
+      "id": "50aehp-616",
+      "name": ".50 AE HP",
+      "caliber": ".50 AE",
+      "level": 2
+    },
+    {
+      "id": "12gaugedutougt-617",
+      "name": "12 Gauge独头 GT",
+      "caliber": "12 Gauge",
+      "level": 2
+    },
+    {
+      "id": "12gaugedutourip-624",
+      "name": "12 Gauge独头 RIP",
+      "caliber": "12 Gauge",
+      "level": 2
+    },
+    {
+      "id": "545x39mmt-632",
+      "name": "5.45x39mm T",
+      "caliber": "5.45x39mm",
+      "level": 2
+    },
+    {
+      "id": "556x45mmfmj-633",
+      "name": "5.56x45mm FMJ",
+      "caliber": "5.56x45mm",
+      "level": 2
+    },
+    {
+      "id": "57x28mmss197sr-638",
+      "name": "5.7x28mm SS197SR",
+      "caliber": "5.7x28mm",
+      "level": 2
+    },
+    {
+      "id": "58x42mmdbp87-645",
+      "name": "5.8x42mm DBP87",
+      "caliber": "5.8x42mm",
+      "level": 2
+    },
+    {
+      "id": "762x39mmt45m-650",
+      "name": "7.62x39mm T45M",
+      "caliber": "7.62x39mm",
+      "level": 2
+    },
+    {
+      "id": "762x51mmultranosler-656",
+      "name": "7.62x51mm Ultra Nosler",
+      "caliber": "7.62x51mm",
+      "level": 2
+    },
+    {
+      "id": "9x19mmpst-664",
+      "name": "9x19mm Pst",
+      "caliber": "9x19mm",
+      "level": 2
+    },
+    {
+      "id": "45acphs-610",
+      "name": ".45 ACP HS",
+      "caliber": ".45 ACP",
+      "level": 1
+    },
+    {
+      "id": "12gauge7haomiludan-618",
+      "name": "12 Gauge 7毫米鹿弹",
+      "caliber": "12 Gauge",
+      "level": 1
+    },
+    {
+      "id": "545x39mmprs-628",
+      "name": "5.45x39mm PRS",
+      "caliber": "5.45x39mm",
+      "level": 1
+    },
+    {
+      "id": "556x45mmrrlp-634",
+      "name": "5.56x45mm RRLP",
+      "caliber": "5.56x45mm",
+      "level": 1
+    },
+    {
+      "id": "57x28mmss198lf-639",
+      "name": "5.7x28mm SS198LF",
+      "caliber": "5.7x28mm",
+      "level": 1
+    },
+    {
+      "id": "762x39mmlp-651",
+      "name": "7.62x39mm LP",
+      "caliber": "7.62x39mm",
+      "level": 1
+    },
+    {
+      "id": "9x19mmpso-1071",
+      "name": "9x19mm PSO",
+      "caliber": "9x19mm",
+      "level": 1
+    }
+  ]
+}

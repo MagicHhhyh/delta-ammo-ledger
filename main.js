@@ -1,0 +1,82 @@
+const {app,BrowserWindow,ipcMain,dialog,shell} = require('electron');
+const fs = require('node:fs');
+const path = require('node:path');
+const {randomUUID} = require('node:crypto');
+const ledger = require('./ledger');
+const catalog = require('./catalog.json');
+app.setName('三角洲子弹账本');
+const dataDir = process.env.DELTA_LEDGER_DATA || path.join(app.getPath('appData'),'DeltaAmmoLedger');
+const dataFile = path.join(dataDir,'ledger.json');
+fs.mkdirSync(path.join(dataDir,'window-state'),{recursive:true});
+app.setPath('userData',path.join(dataDir,'window-state'));
+let doc, win, queue = Promise.resolve();
+if(!app.requestSingleInstanceLock()) app.quit();
+else {
+  app.on('second-instance',()=>{ if(win){if(win.isMinimized())win.restore();win.focus();} });
+  app.whenReady().then(()=>{
+    try {
+      fs.mkdirSync(dataDir,{recursive:true});
+      doc = fs.existsSync(dataFile) ? JSON.parse(fs.readFileSync(dataFile,'utf8')) : ledger.blank();
+      ledger.validateDoc(doc,catalog.items);
+      if(!fs.existsSync(dataFile)) save(doc,false);
+    } catch(error) { dialog.showErrorBox('账本未能读取','为保护原始记录，已停止启动。请从数据文件夹的 backups 恢复备份。\n'+dataFile+'\n'+error.message); app.quit(); return; }
+    win = new BrowserWindow({width:1360,height:900,minWidth:1020,minHeight:720,title:'三角洲子弹账本',backgroundColor:'#101514',icon:path.join(__dirname,'app.ico'),webPreferences:{preload:path.join(__dirname,'preload.js'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
+    win.setMenuBarVisibility(false);
+    win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
+    win.webContents.on('will-navigate',e=>e.preventDefault());
+    win.loadFile('index.html');
+  });
+}
+app.on('window-all-closed',()=>app.quit());
+function save(next, backup=true) {
+  ledger.validateDoc(next,catalog.items);
+  const dir = path.join(dataDir,'backups');
+  fs.mkdirSync(dir,{recursive:true});
+  if(backup && fs.existsSync(dataFile)) {
+    fs.copyFileSync(dataFile,path.join(dir,`ledger-${Date.now()}-${randomUUID().slice(0,8)}.json`));
+  }
+  const tmp = dataFile+'.tmp';
+  const fd = fs.openSync(tmp,'w');
+  try { fs.writeFileSync(fd,JSON.stringify(next,null,2),'utf8');fs.fsyncSync(fd); } finally {fs.closeSync(fd);}
+  fs.renameSync(tmp,dataFile); doc = next;
+  try { const files=fs.readdirSync(dir).filter(f=>/^ledger-\d+-[\da-f]+\.json$/.test(f)).sort(); for(const f of files.slice(0,-50))fs.unlinkSync(path.join(dir,f)); } catch {}
+}
+function snapshot() { return {doc,state:ledger.validateDoc(doc,catalog.items),catalog:[...catalog.items,...doc.customAmmo],dataDir,source:catalog.source,checkedAt:catalog.checkedAt}; }
+function handle(name,fn) { ipcMain.handle(name,(_event,arg)=>{const work=queue.then(async()=>{try{return {ok:true,data:await fn(arg)};}catch(e){return {ok:false,error:e.message};}});queue=work.then(()=>{});return work;}); }
+handle('snapshot',snapshot);
+handle('record',command=>{save(ledger.append(doc,command,catalog.items));return snapshot();});
+handle('custom-ammo',a=>{
+  const next = structuredClone(doc);
+  next.customAmmo.push({id:'custom-'+randomUUID(),name:String(a.name||'').trim(),caliber:String(a.caliber||'').trim(),level:Number(a.level)});
+  save(next); return snapshot();
+});
+handle('export-json',async()=>{
+  const {filePath,canceled} = await dialog.showSaveDialog(win,{title:'导出完整账本备份',defaultPath:`三角洲账本-${new Date().toISOString().slice(0,10)}.json`,filters:[{name:'账本备份',extensions:['json']}]});
+  if(canceled)return null;
+  if(path.resolve(filePath).toLowerCase()===path.resolve(dataFile).toLowerCase())throw new Error('请选择数据目录以外的备份位置');
+  fs.writeFileSync(filePath,JSON.stringify(doc,null,2),'utf8');return filePath;
+});
+handle('import-json',async()=>{
+  const {filePaths,canceled} = await dialog.showOpenDialog(win,{title:'恢复账本备份',properties:['openFile'],filters:[{name:'账本备份',extensions:['json']}]});
+  if(canceled)return null;
+  if(fs.statSync(filePaths[0]).size>30*1024*1024)throw new Error('备份文件过大');
+  const next = JSON.parse(fs.readFileSync(filePaths[0],'utf8'));
+  const state = ledger.validateDoc(next,catalog.items);
+  const result = await dialog.showMessageBox(win,{type:'warning',buttons:['取消','恢复这份备份'],defaultId:0,cancelId:0,title:'确认恢复账本',message:`备份包含 ${state.batches.filter(b=>!b.voided).length} 笔有效购入、${state.sales.filter(s=>!s.voided).length} 笔有效卖出。`,detail:'恢复会替换当前账本。当前账本会先自动备份至数据目录的 backups 文件夹。'});
+  if(result.response!==1)return null;
+  save(next);return snapshot();
+});
+handle('export-csv',async()=>{
+  const {filePath,canceled}=await dialog.showSaveDialog(win,{title:'导出交易明细',defaultPath:'三角洲交易明细.csv',filters:[{name:'CSV 表格',extensions:['csv']}]});
+  if(canceled)return null;
+  if(path.resolve(filePath).toLowerCase()===path.resolve(dataFile).toLowerCase())throw new Error('不能覆盖账本文件');
+  const s=ledger.validateDoc(doc,catalog.items), items=[...catalog.items,...doc.customAmmo];
+  const rows=[['编号','类型','状态','时间','子弹','数量','单价','总额','手续费','已售成本','净收益','备注','成本批次分摊']];
+  for(const e of [...s.batches,...s.sales].sort((a,b)=>a.date.localeCompare(b.date))) {
+    const price=e.type==='purchase'?e.unitCost:e.unitPrice;
+    rows.push([e.id,e.type==='purchase'?'购入':'卖出',e.voided?'已撤销':'有效',e.date,items.find(a=>a.id===e.ammoId)?.name,e.qty,price/100,e.qty*price/100,e.type==='sale'?e.fee/100:'',e.type==='sale'?e.cost/100:'',e.type==='sale'?e.profit/100:'',e.note,e.allocations?.map(a=>`${a.batchId}: ${a.qty}发 @ ${a.unitCost/100}`).join(' / ')||'']);
+  }
+  const cell=x=>'"'+String(x??'').replace(/^[=+@\-\t\r]/,"'$&").replace(/"/g,'""')+'"';
+  fs.writeFileSync(filePath,'\uFEFF'+rows.map(r=>r.map(cell).join(',')).join('\r\n'),'utf8');return filePath;
+});
+handle('open-data',async()=>{const error=await shell.openPath(dataDir);if(error)throw new Error(error);return true;});
