@@ -5,12 +5,15 @@ const {randomUUID} = require('node:crypto');
 const ledger = require('./ledger');
 const catalog = require('./catalog.json');
 const {MarketService} = require('./market');
+const {PriceHistory} = require('./price-history');
 app.setName('三角洲子弹账本');
 const dataDir = process.env.DELTA_LEDGER_DATA || path.join(app.getPath('appData'),'DeltaAmmoLedger');
 const dataFile = path.join(dataDir,'ledger.json');
 fs.mkdirSync(path.join(dataDir,'window-state'),{recursive:true});
 app.setPath('userData',path.join(dataDir,'window-state'));
 const market = new MarketService({dataDir,catalog:catalog.items});
+const priceHistory = new PriceHistory(dataDir,catalog.items);
+priceHistory.record(market.snapshot().quotes);
 let doc, win, queue = Promise.resolve();
 if(!app.requestSingleInstanceLock()) app.quit();
 else {
@@ -47,7 +50,8 @@ function snapshot() { return {doc,state:ledger.validateDoc(doc,catalog.items),ca
 function handle(name,fn) { ipcMain.handle(name,(_event,arg)=>{const work=queue.then(async()=>{try{return {ok:true,data:await fn(arg)};}catch(e){return {ok:false,error:e.message};}});queue=work.then(()=>{});return work;}); }
 handle('snapshot',snapshot);
 // 网络请求独立于账本写入队列，断网或慢响应不阻塞买卖记录。
-ipcMain.handle('market-refresh',async()=>({ok:true,data:await market.refresh()}));
+ipcMain.handle('market-refresh',async()=>{const data=await market.refresh();priceHistory.record(data.quotes);return {ok:true,data};});
+handle('price-history',id=>priceHistory.get(id));
 handle('market-source',()=>shell.openExternal('https://moligod.com/ammo-realtime'));
 handle('record',command=>{save(ledger.append(doc,command,catalog.items));return snapshot();});
 handle('custom-ammo',a=>{

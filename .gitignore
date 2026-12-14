@@ -8,4 +8,5 @@ release/
 !.env.example
 ledger.json
 market-cache.json
+price-history.json
 backups/
