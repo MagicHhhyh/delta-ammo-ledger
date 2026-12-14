@@ -1,5 +1,7 @@
 # 后续 API 接入
 
+2026-12-14 补充：Moligod 的 `.300 BLK FMJ` 使用来源名“紫.300BLK”、item_id 1351，详情接口 `https://moligod.com/api/market/item-detail?item_id=1351` 返回 object_id `37280400001`、4级、.300口径。对应独立于4级 TIV（item_id 24944）。软件只为本地 `300blk4-1222` 配置这一明确别名，同时核对来源编号、名称、口径与等级，不将所有同色 .300 型号合并。来源详情和本地资料的适用枪械均为 K437、MCX LT，工作台产物为180发、Lv2/3。
+
 文档入口：https://work-api.apifox.cn/
 
 2026-12-14 已核对：

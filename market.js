@@ -7,6 +7,8 @@ const ENDPOINT = 'https://moligod.com/api/market/ammo-catalog';
 const REFRESH_MS = 60_000;
 const STALE_MS = 5 * 60_000;
 const MAX_BYTES = 2 * 1024 * 1024;
+// Moligod 使用旧称“紫.300BLK”。固定来源编号、名称、口径与等级共同校验，不能仅凭颜色匹配。
+const MARKET_ALIASES={'300blk4-1222':{sourceId:'1351',name:'紫.300BLK',caliber:'.300',level:4}};
 const normalizeName = name => name.toUpperCase().replace(/[×Ｘ]/g,'X').replace(/[^A-Z0-9\u4e00-\u9fff]/g,'');
 function amount(value) {
   if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) return null;
@@ -30,12 +32,14 @@ function parseMarket(payload, catalog, now = Date.now()) {
   const quotes = {};
   for (const a of catalog) {
     if(a.id.startsWith('custom-')) continue;
-    const matches = byName.get(normalizeName(a.name)) || [];
-    // 仅匹配唯一同名、同等级型号，不能用口径或颜色猜测成本相关的报价。
+    let matches = byName.get(normalizeName(a.name)) || [];
+    const alias=MARKET_ALIASES[a.id];
+    if(!matches.length&&alias&&a.level===alias.level)matches=payload.items.filter(item=>item&&String(item.id)===alias.sourceId&&typeof item.name==='string'&&normalizeName(item.name)===normalizeName(alias.name)&&Number(item.grade)===alias.level&&(item.subcategory===alias.caliber||item.subcategory_label===alias.caliber));
+    // 同名优先；否则只接受明确配置且完整校验的来源别名。
     if(matches.length !== 1) continue;
     const item=matches[0],price=amount(item.latest_price),quotedAt=timestamp(item.created_at,now);
     if(!price || !quotedAt || Number(item.grade)!==a.level) continue;
-    quotes[a.id] = {price,quotedAt,low:amount(item.today_low_price),high:amount(item.today_high_price),day:typeof item.today_price_day_key==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(item.today_price_day_key)?item.today_price_day_key:null,sourceId:String(item.id)};
+    quotes[a.id] = {price,quotedAt,low:amount(item.today_low_price),high:amount(item.today_high_price),day:typeof item.today_price_day_key==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(item.today_price_day_key)?item.today_price_day_key:null,sourceId:String(item.id),sourceName:item.name};
   }
   if(!Object.keys(quotes).length) throw new Error('未匹配到有效子弹报价，已保留上次数据');
   return {generatedAt,quotes};
