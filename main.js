@@ -4,11 +4,13 @@ const path = require('node:path');
 const {randomUUID} = require('node:crypto');
 const ledger = require('./ledger');
 const catalog = require('./catalog.json');
+const {MarketService} = require('./market');
 app.setName('三角洲子弹账本');
 const dataDir = process.env.DELTA_LEDGER_DATA || path.join(app.getPath('appData'),'DeltaAmmoLedger');
 const dataFile = path.join(dataDir,'ledger.json');
 fs.mkdirSync(path.join(dataDir,'window-state'),{recursive:true});
 app.setPath('userData',path.join(dataDir,'window-state'));
+const market = new MarketService({dataDir,catalog:catalog.items});
 let doc, win, queue = Promise.resolve();
 if(!app.requestSingleInstanceLock()) app.quit();
 else {
@@ -41,9 +43,12 @@ function save(next, backup=true) {
   fs.renameSync(tmp,dataFile); doc = next;
   try { const files=fs.readdirSync(dir).filter(f=>/^ledger-\d+-[\da-f]+\.json$/.test(f)).sort(); for(const f of files.slice(0,-50))fs.unlinkSync(path.join(dir,f)); } catch {}
 }
-function snapshot() { return {doc,state:ledger.validateDoc(doc,catalog.items),catalog:[...catalog.items,...doc.customAmmo],dataDir,source:catalog.source,checkedAt:catalog.checkedAt}; }
+function snapshot() { return {doc,state:ledger.validateDoc(doc,catalog.items),catalog:[...catalog.items,...doc.customAmmo],dataDir,source:catalog.source,checkedAt:catalog.checkedAt,market:market.snapshot(),version:app.getVersion()}; }
 function handle(name,fn) { ipcMain.handle(name,(_event,arg)=>{const work=queue.then(async()=>{try{return {ok:true,data:await fn(arg)};}catch(e){return {ok:false,error:e.message};}});queue=work.then(()=>{});return work;}); }
 handle('snapshot',snapshot);
+// 网络请求独立于账本写入队列，断网或慢响应不阻塞买卖记录。
+ipcMain.handle('market-refresh',async()=>({ok:true,data:await market.refresh()}));
+handle('market-source',()=>shell.openExternal('https://moligod.com/ammo-realtime'));
 handle('record',command=>{save(ledger.append(doc,command,catalog.items));return snapshot();});
 handle('custom-ammo',a=>{
   const next = structuredClone(doc);
