@@ -8,7 +8,7 @@ let app;
 try{
  app=await electron.launch(launchOptions);
  const page=await app.firstWindow();page.setDefaultTimeout(15000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.getByRole('heading',{name:'库存总览',exact:true}).waitFor();
+ await page.getByRole('heading',{name:'库存与盈亏',exact:true}).waitFor();
  await page.getByRole('button',{name:'＋ 记录购入',exact:true}).click();
  await page.locator('#ammo-search').fill('M855A1');
  await page.locator('#entry-ammo').selectOption('556x45mmm855a1-636');
@@ -41,7 +41,7 @@ try{
  await app.evaluate(({dialog},file)=>{dialog.showOpenDialog=async()=>({canceled:false,filePaths:[file]});},path.join(dataDir,'invalid.json'));
  assert.equal((await page.evaluate(()=>window.ledgerAPI['import-json']())).ok,false);assert.equal(fs.readFileSync(path.join(dataDir,'ledger.json'),'utf8'),before);
  await app.close();app=null;
- app=await electron.launch(launchOptions);const reopened=await app.firstWindow();await reopened.locator('#stats .stat').first().waitFor();snapshot=await reopened.evaluate(()=>window.ledgerAPI.snapshot());assert.equal(snapshot.data.state.totals.stock,200);assert.equal(snapshot.data.doc.customAmmo.length,1);assert.equal(errors.length,0);
+ app=await electron.launch(launchOptions);const reopened=await app.firstWindow();await reopened.locator('.pnl-stats .stat').first().waitFor();snapshot=await reopened.evaluate(()=>window.ledgerAPI.snapshot());assert.equal(snapshot.data.state.totals.stock,200);assert.equal(snapshot.data.doc.customAmmo.length,1);assert.equal(errors.length,0);
  console.log('桌面流程通过：分批购入 → 跨批卖出 → 成本明细 → 撤销恢复 → 自定义子弹 → JSON/CSV 导出 → 取消/确认恢复 → 拒绝坏备份 → 关闭重启持久化。测试数据：'+dataDir);
 }finally{if(app)await app.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

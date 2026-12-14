@@ -10,7 +10,7 @@ const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),asse
  try{
   app=await electron.launch({args:[path.resolve(__dirname,'..')],env});
   const page=await app.firstWindow();page.setDefaultTimeout(15000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.locator('#stats .stat').first().waitFor();
+  await page.locator('.pnl-stats .stat').first().waitFor();
   await page.waitForFunction(()=>!marketBusy);
   await app.evaluate(({BrowserWindow})=>{const window=BrowserWindow.getAllWindows()[0];window.webContents.executeJavaScript('');});
   await page.evaluate(m=>{model.market=m;window.fixtureMarket=m;refreshMarket=async()=>{model.market=window.fixtureMarket;render();};},{...require('../market').parseMarket(payload,require('../catalog.json').items),fetchedAt:now,error:'离线测试：保留缓存报价'});
