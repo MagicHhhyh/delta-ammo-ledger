@@ -36,39 +36,41 @@ function validateDoc(doc,catalog){
       const b={...e,eventIndex,remaining:e.qty,voided:false,stackSize:size,capacity:Mail.capacity(size),expiresAt:Mail.expiresAt(e.date),mailCostRemaining:0,renewalIds:[]};batches.push(b);byId.set(e.id,b);
     }else if(e.type==='renewal'){
       const b=byId.get(e.batchId);assert(b&&b.type==='purchase'&&!b.voided&&b.remaining>0,'该邮件不存在或已售罄');integer(e.fee,'再次卡邮件总损耗');
-      const last=b.renewalIds.length?byId.get(b.renewalIds.at(-1)).date:b.date;assert(e.date>=last,'续卡时间不能早于购入或上次续卡时间');
-      assert(!sales.some(s=>!s.voided&&s.date>e.date&&s.allocations.some(a=>a.batchId===b.id)),'请先撤销时间晚于本次续卡的卖出，再补录续卡');
+      const last=b.renewalIds.length?byId.get(b.renewalIds.at(-1)).date:b.date;assert(e.date>=last,'再次卡邮件时间不能早于购入或上次再次卡邮件时间');
+      assert(!sales.some(s=>!s.voided&&s.date>e.date&&s.allocations.some(a=>a.batchId===b.id)),'请先撤销时间晚于本次再次卡邮件的卖出，再补录再次卡邮件');
       const r={...e,ammoId:b.ammoId,eventIndex,qty:b.remaining,previousExpiry:b.expiresAt,expiresAt:Mail.expiresAt(e.date),voided:false};
-      b.mailCostRemaining+=e.fee;integer(b.mailCostRemaining,'库存续卡损耗');b.renewalIds.push(e.id);b.expiresAt=r.expiresAt;renewals.push(r);byId.set(e.id,r);
+      b.mailCostRemaining+=e.fee;integer(b.mailCostRemaining,'库存历史额外费用');b.renewalIds.push(e.id);b.expiresAt=r.expiresAt;renewals.push(r);byId.set(e.id,r);
     }else if(e.type==='sale'){
       integer(e.qty,'卖出数量',1,10000000);integer(e.unitPrice,'卖出单价',1);integer(e.fee,'手续费');integer(e.qty*e.unitPrice,'卖出总额');assert(e.fee<=e.qty*e.unitPrice,'手续费不能超过卖出总额');
-      const extraMailFee=e.extraMailFee??0;integer(extraMailFee,'卖出补记续卡损耗');assert(known.has(e.ammoId),'子弹不存在');assert(e.batchId===null||typeof e.batchId==='string','购入批次格式不正确');
+      const extraMailFee=e.extraMailFee??0;integer(extraMailFee,'卖出补记历史额外费用');assert(known.has(e.ammoId),'子弹不存在');assert(e.batchId===null||typeof e.batchId==='string','购入批次格式不正确');
       let left=e.qty,cost=0,mailCost=extraMailFee,mailEquivalent=0;const allocations=[],expiredBatchIds=[];
       const candidates=batches.filter(b=>!b.voided&&b.ammoId===e.ammoId&&(!e.batchId||b.id===e.batchId)&&b.date<=e.date).sort((a,b)=>a.date.localeCompare(b.date)||a.eventIndex-b.eventIndex);
       for(const b of candidates){
         const qty=Math.min(left,b.remaining);if(qty){
-          assert(!b.renewalIds.some(id=>byId.get(id).date>e.date),'卖出时间早于已记录续卡，请先撤销后续续卡再补录卖出');if(b.expiresAt<=e.date)expiredBatchIds.push(b.id);
-          const allocated=Mail.allocatedFee(b.mailCostRemaining,qty,b.remaining);allocations.push({batchId:b.id,qty,unitCost:b.unitCost,mailCost:allocated});b.remaining-=qty;b.mailCostRemaining-=allocated;left-=qty;cost+=qty*b.unitCost;mailCost+=allocated;mailEquivalent+=qty/b.capacity;
+          assert(!b.renewalIds.some(id=>byId.get(id).date>e.date),'卖出时间早于已记录再次卡邮件，请先撤销后续再次卡邮件再补录卖出');if(b.expiresAt<=e.date)expiredBatchIds.push(b.id);
+          const allocated=Mail.allocatedFee(b.mailCostRemaining,qty,b.remaining);
+          const heldDays=Math.max(1,(new Date(e.date)-new Date(b.date))/Mail.DAY_MS),mailEquivalentPart=qty/b.capacity;
+          allocations.push({batchId:b.id,qty,unitCost:b.unitCost,mailCost:allocated,heldDays,recardCount:b.renewalIds.length,mailDays:heldDays*mailEquivalentPart,mailCycles:mailEquivalentPart*(1+b.renewalIds.length)});b.remaining-=qty;b.mailCostRemaining-=allocated;left-=qty;cost+=qty*b.unitCost;mailCost+=allocated;mailEquivalent+=mailEquivalentPart;
         }if(!left)break;
       }
-      assert(left===0,'该时间或所选批次的可售库存不足，请检查数量和交易时间');integer(cost,'已售成本');integer(mailCost,'已售续卡损耗');
+      assert(left===0,'该时间或所选批次的可售库存不足，请检查数量和交易时间');integer(cost,'已售成本');integer(mailCost,'已售历史额外费用');
       let feeLeft=e.fee,extraLeft=extraMailFee,qtyLeft=e.qty;
       for(const a of allocations){
         a.saleFee=Mail.allocatedFee(feeLeft,a.qty,qtyLeft);a.extraMailFee=Mail.allocatedFee(extraLeft,a.qty,qtyLeft);
         a.profit=a.qty*e.unitPrice-a.qty*a.unitCost-a.mailCost-a.saleFee-a.extraMailFee;
         feeLeft-=a.saleFee;extraLeft-=a.extraMailFee;qtyLeft-=a.qty;
       }
-      if(e.mailAccounting===true&&expiredBatchIds.length)assert(e.mailReviewConfirmed===true,'存在超过30天有效期的邮件，请核对并确认续卡损耗');
-      const s={...e,eventIndex,cost,mailCost,extraMailFee,mailEquivalent,allocations,expiredBatchIds,profit:e.qty*e.unitPrice-e.fee-cost-mailCost,voided:false};sales.push(s);byId.set(e.id,s);
+      if(e.mailAccounting===true&&expiredBatchIds.length)assert(e.mailReviewConfirmed===true,'存在超过30天有效期的邮件，请核对有效期及再次卡邮件记录');
+      const s={...e,eventIndex,cost,mailCost,extraMailFee,mailEquivalent,mailDays:allocations.reduce((sum,a)=>sum+a.mailDays,0),mailCycles:allocations.reduce((sum,a)=>sum+a.mailCycles,0),allocations,expiredBatchIds,profit:e.qty*e.unitPrice-e.fee-cost-mailCost,voided:false};sales.push(s);byId.set(e.id,s);
     }else if(e.type==='void'){
       const target=byId.get(e.targetId);assert(target&&!target.voided,'这条记录不存在或已撤销');
       if(target.type==='purchase'){
-        assert(target.remaining===target.qty,'该购入批次已有卖出，请先撤销对应卖出');assert(!target.renewalIds.length,'该邮件已有续卡，请先撤销对应续卡');target.remaining=0;
+        assert(target.remaining===target.qty,'该购入批次已有卖出，请先撤销对应卖出');assert(!target.renewalIds.length,'该邮件已有再次卡邮件，请先撤销对应再次卡邮件');target.remaining=0;
       }else if(target.type==='renewal'){
-        assert(!soldFrom(target.batchId,target.eventIndex),'续卡后已有卖出，请先撤销对应卖出');assert(!renewedAfter(target.batchId,target.eventIndex),'请先撤销该邮件更晚的续卡');
+        assert(!soldFrom(target.batchId,target.eventIndex),'再次卡邮件后已有卖出，请先撤销对应卖出');assert(!renewedAfter(target.batchId,target.eventIndex),'请先撤销该邮件更晚的再次卡邮件');
         const b=byId.get(target.batchId);b.mailCostRemaining-=target.fee;b.renewalIds=b.renewalIds.filter(id=>id!==target.id);b.expiresAt=b.renewalIds.length?byId.get(b.renewalIds.at(-1)).expiresAt:Mail.expiresAt(b.date);
       }else{
-        assert(!target.allocations.some(a=>renewedAfter(a.batchId,target.eventIndex)),'卖出后已有续卡，请先撤销对应续卡再撤销卖出');for(const a of target.allocations){const b=byId.get(a.batchId);b.remaining+=a.qty;b.mailCostRemaining+=a.mailCost;}
+        assert(!target.allocations.some(a=>renewedAfter(a.batchId,target.eventIndex)),'卖出后已有再次卡邮件，请先撤销对应再次卡邮件再撤销卖出');for(const a of target.allocations){const b=byId.get(a.batchId);b.remaining+=a.qty;b.mailCostRemaining+=a.mailCost;}
       }target.voided=true;
     }else throw new Error('交易类型不支持');
   }
@@ -87,7 +89,7 @@ function append(doc,command,catalog){
       while(remaining){const qty=Math.min(remaining,cap);next.events.push({...base(),ammoId:command.ammoId,qty,unitCost,mail:{stackSize:size,groupId,number:++number}});remaining-=qty;}
     }else next.events.push({...base(),ammoId:command.ammoId,qty:Number(command.qty),unitCost});
   }else if(command.type==='sale')next.events.push({...base(),ammoId:command.ammoId,qty:Number(command.qty),unitPrice:money(command.price),fee:money(command.fee),batchId:command.batchId||null,extraMailFee:money(command.extraMailFee??'0'),mailAccounting:command.mailAccounting===true,mailReviewConfirmed:command.mailReviewConfirmed===true});
-  else if(command.type==='renewal')next.events.push({...base(),batchId:command.batchId,fee:money(command.fee)});
+  else if(command.type==='renewal')next.events.push({...base(),batchId:command.batchId,fee:money(command.fee??'0')});
   else if(command.type==='void')next.events.push({...base(),targetId:command.targetId});
   else throw new Error('交易类型不支持');validateDoc(next,catalog);return next;
 }
