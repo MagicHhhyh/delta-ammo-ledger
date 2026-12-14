@@ -67,7 +67,7 @@ handle('import-json',async()=>{
   if(fs.statSync(filePaths[0]).size>30*1024*1024)throw new Error('备份文件过大');
   const next = JSON.parse(fs.readFileSync(filePaths[0],'utf8'));
   const state = ledger.validateDoc(next,catalog.items);
-  const result = await dialog.showMessageBox(win,{type:'warning',buttons:['取消','恢复这份备份'],defaultId:0,cancelId:0,title:'确认恢复账本',message:`备份包含 ${state.batches.filter(b=>!b.voided).length} 笔有效购入、${state.sales.filter(s=>!s.voided).length} 笔有效卖出。`,detail:'恢复会替换当前账本。当前账本会先自动备份至数据目录的 backups 文件夹。'});
+  const result = await dialog.showMessageBox(win,{type:'warning',buttons:['取消','恢复这份备份'],defaultId:0,cancelId:0,title:'确认恢复账本',message:`备份包含 ${state.batches.filter(b=>!b.voided).length} 封／批有效购入、${state.sales.filter(s=>!s.voided).length} 笔有效卖出、${state.renewals.filter(r=>!r.voided).length} 次有效续卡。`,detail:'恢复会替换当前账本。当前账本会先自动备份至数据目录的 backups 文件夹。'});
   if(result.response!==1)return null;
   save(next);return snapshot();
 });
@@ -76,10 +76,10 @@ handle('export-csv',async()=>{
   if(canceled)return null;
   if(path.resolve(filePath).toLowerCase()===path.resolve(dataFile).toLowerCase())throw new Error('不能覆盖账本文件');
   const s=ledger.validateDoc(doc,catalog.items), items=[...catalog.items,...doc.customAmmo];
-  const rows=[['编号','类型','状态','时间','子弹','数量','单价','总额','手续费','已售成本','净收益','备注','成本批次分摊']];
-  for(const e of [...s.batches,...s.sales].sort((a,b)=>a.date.localeCompare(b.date))) {
-    const price=e.type==='purchase'?e.unitCost:e.unitPrice;
-    rows.push([e.id,e.type==='purchase'?'购入':'卖出',e.voided?'已撤销':'有效',e.date,items.find(a=>a.id===e.ammoId)?.name,e.qty,price/100,e.qty*price/100,e.type==='sale'?e.fee/100:'',e.type==='sale'?e.cost/100:'',e.type==='sale'?e.profit/100:'',e.note,e.allocations?.map(a=>`${a.batchId}: ${a.qty}发 @ ${a.unitCost/100}`).join(' / ')||'']);
+  const rows=[['编号','类型','状态','时间','子弹','数量','单价','总额或续卡损耗','卖出手续费','已售原始成本','已售续卡损耗','净收益','折合每满封收益','备注','成本邮件分摊','关联邮件','每格发数','当前到期日']];
+  for(const e of [...s.batches,...s.sales,...s.renewals].sort((a,b)=>a.date.localeCompare(b.date)||a.eventIndex-b.eventIndex)) {
+    const sale=e.type==='sale',renew=e.type==='renewal',price=e.type==='purchase'?e.unitCost:e.unitPrice;
+    rows.push([e.id,{purchase:'购入',sale:'卖出',renewal:'续卡'}[e.type],e.voided?'已撤销':'有效',e.date,items.find(a=>a.id===e.ammoId)?.name,e.qty,renew?'':price/100,renew?e.fee/100:e.qty*price/100,sale?e.fee/100:'',sale?e.cost/100:'',sale?e.mailCost/100:'',sale?e.profit/100:'',sale?e.profit/e.mailEquivalent/100:'',e.note,e.allocations?.map(a=>`${a.batchId}: ${a.qty}发 @ ${a.unitCost/100}; 续卡损耗${a.mailCost/100}`).join(' / ')||'',e.batchId||'',e.stackSize||'',e.expiresAt||'']);
   }
   const cell=x=>'"'+String(x??'').replace(/^[=+@\-\t\r]/,"'$&").replace(/"/g,'""')+'"';
   fs.writeFileSync(filePath,'\uFEFF'+rows.map(r=>r.map(cell).join(',')).join('\r\n'),'utf8');return filePath;

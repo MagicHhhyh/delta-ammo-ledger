@@ -1,84 +1,94 @@
-const { randomUUID } = require('node:crypto');
-const MAX_MONEY = 9_000_000_000_000_000;
-function assert(ok, message) { if (!ok) throw new Error(message); }
-function integer(n, label, min = 0, max = MAX_MONEY) { assert(Number.isSafeInteger(n) && n >= min && n <= max, `${label}超出范围或格式不正确`); return n; }
-function money(value) {
-  assert(typeof value === 'string' && /^(0|[1-9]\d*)(\.\d{1,2})?$/.test(value.trim()), '金额需为非负数字，最多两位小数');
-  const [a,b = ''] = value.trim().split('.');
-  return integer(Number(a) * 100 + Number(b.padEnd(2, '0')), '金额');
+const {randomUUID}=require('node:crypto');
+const Mail=require('./mail');
+const MAX_MONEY=9_000_000_000_000_000;
+function assert(ok,message){if(!ok)throw new Error(message);}
+function integer(n,label,min=0,max=MAX_MONEY){assert(Number.isSafeInteger(n)&&n>=min&&n<=max,`${label}超出范围或格式不正确`);return n;}
+function money(value){
+  assert(typeof value==='string'&&/^(0|[1-9]\d*)(\.\d{1,2})?$/.test(value.trim()),'金额需为非负数字，最多两位小数');
+  const [a,b='']=value.trim().split('.');return integer(Number(a)*100+Number(b.padEnd(2,'0')),'金额');
 }
-function date(value) {
-  assert(typeof value === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(value), '请填写有效的交易时间');
-  const d = new Date(value);
-  assert(Number.isFinite(d.getTime()), '交易时间不正确');
-  const pad = n => String(n).padStart(2,'0');
-  assert(`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}` === value, '交易时间不存在');
-  return value;
+function date(value){
+  assert(typeof value==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(value),'请填写有效的交易时间');
+  const d=new Date(value);assert(Number.isFinite(d.getTime())&&Mail.localTime(d)===value,'交易时间不存在');return value;
 }
-function blank() { return {schemaVersion: 1, customAmmo: [], events: []}; }
-function validateDoc(doc, catalog) {
-  assert(doc && doc.schemaVersion === 1 && Array.isArray(doc.events) && Array.isArray(doc.customAmmo), '备份格式或版本不支持');
-  assert(doc.events.length <= 100000 && doc.customAmmo.length <= 1000, '记录过多');
-  const known = new Set(catalog.map(a => a.id));
-  for (const a of doc.customAmmo) {
-    assert(a && typeof a.id === 'string' && /^custom-[\w-]+$/.test(a.id) && !known.has(a.id), '自定义子弹编号不正确或重复');
-    assert(typeof a.name === 'string' && a.name.trim().length > 0 && a.name.length <= 100, '子弹名称不正确');
-    assert(typeof a.caliber === 'string' && a.caliber.length > 0 && a.caliber.length <= 40, '口径不正确');
-    integer(a.level, '等级', 0, 7); known.add(a.id);
+function blank(){return {schemaVersion:1,customAmmo:[],events:[]};}
+function validateDoc(doc,catalog){
+  assert(doc&&doc.schemaVersion===1&&Array.isArray(doc.events)&&Array.isArray(doc.customAmmo),'备份格式或版本不支持');
+  assert(doc.events.length<=100000&&doc.customAmmo.length<=1000,'记录过多');
+  const known=new Map(catalog.map(a=>[a.id,a]));
+  for(const a of doc.customAmmo){
+    assert(a&&typeof a.id==='string'&&/^custom-[\w-]+$/.test(a.id)&&!known.has(a.id),'自定义子弹编号不正确或重复');
+    assert(typeof a.name==='string'&&a.name.trim().length>0&&a.name.length<=100,'子弹名称不正确');
+    assert(typeof a.caliber==='string'&&a.caliber.length>0&&a.caliber.length<=40,'口径不正确');
+    integer(a.level,'等级',0,7);known.set(a.id,a);
   }
-  const batches = [], sales = [], byId = new Map(), used = new Set();
-  for (const e of doc.events) {
-    assert(e && typeof e.id === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(e.id) && !used.has(e.id), '交易编号重复或无效'); used.add(e.id);
-    date(e.date); assert(typeof e.note === 'string' && e.note.length <= 500, '备注最多500字');
-    if (e.type === 'purchase') {
-      assert(known.has(e.ammoId), '存在未知子弹，请先添加到子弹库');
-      integer(e.qty, '数量', 1, 10000000); integer(e.unitCost, '购入单价', 1);
-      integer(e.qty * e.unitCost, '购入总成本');
-      const b = {...e, remaining:e.qty, voided:false}; batches.push(b); byId.set(e.id,b);
-    } else if (e.type === 'sale') {
-      integer(e.qty,'卖出数量',1,10000000); integer(e.unitPrice,'卖出单价',1); integer(e.fee,'手续费');
-      integer(e.qty * e.unitPrice,'卖出总额'); assert(e.fee <= e.qty * e.unitPrice,'手续费不能超过卖出总额');
-      assert(known.has(e.ammoId),'子弹不存在');
-      assert(e.batchId === null || typeof e.batchId === 'string','购入批次格式不正确');
-      let left = e.qty, cost = 0;
-      const allocations = [];
-      const candidates = batches.filter(b => !b.voided && b.ammoId === e.ammoId && (!e.batchId || b.id === e.batchId) && b.date <= e.date)
-        .sort((a,b) => a.date.localeCompare(b.date) || batches.indexOf(a)-batches.indexOf(b));
-      for (const b of candidates) {
-        const qty = Math.min(left,b.remaining);
-        if (qty) { allocations.push({batchId:b.id,qty,unitCost:b.unitCost}); b.remaining -= qty; left -= qty; cost += qty*b.unitCost; }
-        if (!left) break;
+  const batches=[],sales=[],renewals=[],byId=new Map(),used=new Set();
+  const soldFrom=(id,after=-1)=>sales.some(s=>!s.voided&&s.eventIndex>after&&s.allocations.some(a=>a.batchId===id));
+  const renewedAfter=(id,after=-1)=>renewals.some(r=>!r.voided&&r.batchId===id&&r.eventIndex>after);
+  for(let eventIndex=0;eventIndex<doc.events.length;eventIndex++){
+    const e=doc.events[eventIndex];
+    assert(e&&typeof e.id==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(e.id)&&!used.has(e.id),'交易编号重复或无效');used.add(e.id);
+    date(e.date);assert(typeof e.note==='string'&&e.note.length<=500,'备注最多500字');
+    if(e.type==='purchase'){
+      assert(known.has(e.ammoId),'存在未知子弹，请先添加到子弹库');integer(e.qty,'数量',1,10000000);integer(e.unitCost,'购入单价',1);integer(e.qty*e.unitCost,'购入总成本');
+      const size=e.mail?.stackSize??Mail.stackSize(known.get(e.ammoId));integer(size,'每格发数',1,10000);
+      if(e.mail!==undefined){assert(e.mail&&typeof e.mail==='object','邮件格式不正确');assert(e.qty<=Mail.capacity(size),'单封邮件超过77格容量');}
+      const b={...e,eventIndex,remaining:e.qty,voided:false,stackSize:size,capacity:Mail.capacity(size),expiresAt:Mail.expiresAt(e.date),mailCostRemaining:0,renewalIds:[]};batches.push(b);byId.set(e.id,b);
+    }else if(e.type==='renewal'){
+      const b=byId.get(e.batchId);assert(b&&b.type==='purchase'&&!b.voided&&b.remaining>0,'该邮件不存在或已售罄');integer(e.fee,'再次卡邮件总损耗');
+      const last=b.renewalIds.length?byId.get(b.renewalIds.at(-1)).date:b.date;assert(e.date>=last,'续卡时间不能早于购入或上次续卡时间');
+      assert(!sales.some(s=>!s.voided&&s.date>e.date&&s.allocations.some(a=>a.batchId===b.id)),'请先撤销时间晚于本次续卡的卖出，再补录续卡');
+      const r={...e,ammoId:b.ammoId,eventIndex,qty:b.remaining,previousExpiry:b.expiresAt,expiresAt:Mail.expiresAt(e.date),voided:false};
+      b.mailCostRemaining+=e.fee;integer(b.mailCostRemaining,'库存续卡损耗');b.renewalIds.push(e.id);b.expiresAt=r.expiresAt;renewals.push(r);byId.set(e.id,r);
+    }else if(e.type==='sale'){
+      integer(e.qty,'卖出数量',1,10000000);integer(e.unitPrice,'卖出单价',1);integer(e.fee,'手续费');integer(e.qty*e.unitPrice,'卖出总额');assert(e.fee<=e.qty*e.unitPrice,'手续费不能超过卖出总额');
+      const extraMailFee=e.extraMailFee??0;integer(extraMailFee,'卖出补记续卡损耗');assert(known.has(e.ammoId),'子弹不存在');assert(e.batchId===null||typeof e.batchId==='string','购入批次格式不正确');
+      let left=e.qty,cost=0,mailCost=extraMailFee,mailEquivalent=0;const allocations=[],expiredBatchIds=[];
+      const candidates=batches.filter(b=>!b.voided&&b.ammoId===e.ammoId&&(!e.batchId||b.id===e.batchId)&&b.date<=e.date).sort((a,b)=>a.date.localeCompare(b.date)||a.eventIndex-b.eventIndex);
+      for(const b of candidates){
+        const qty=Math.min(left,b.remaining);if(qty){
+          assert(!b.renewalIds.some(id=>byId.get(id).date>e.date),'卖出时间早于已记录续卡，请先撤销后续续卡再补录卖出');if(b.expiresAt<=e.date)expiredBatchIds.push(b.id);
+          const allocated=Mail.allocatedFee(b.mailCostRemaining,qty,b.remaining);allocations.push({batchId:b.id,qty,unitCost:b.unitCost,mailCost:allocated});b.remaining-=qty;b.mailCostRemaining-=allocated;left-=qty;cost+=qty*b.unitCost;mailCost+=allocated;mailEquivalent+=qty/b.capacity;
+        }if(!left)break;
       }
-      assert(left === 0,'该时间或所选批次的可售库存不足，请检查数量和交易时间');
-      integer(cost,'已售成本');
-      const s = {...e,cost,allocations,profit:e.qty*e.unitPrice-e.fee-cost,voided:false}; sales.push(s); byId.set(e.id,s);
-    } else if (e.type === 'void') {
-      const target = byId.get(e.targetId); assert(target && !target.voided,'这条记录不存在或已撤销');
-      if (target.type === 'purchase') { assert(target.remaining === target.qty,'该购入批次已有卖出，请先撤销对应卖出'); target.remaining = 0; }
-      else for (const a of target.allocations) byId.get(a.batchId).remaining += a.qty;
-      target.voided = true;
-    } else throw new Error('交易类型不支持');
+      assert(left===0,'该时间或所选批次的可售库存不足，请检查数量和交易时间');integer(cost,'已售成本');integer(mailCost,'已售续卡损耗');
+      let feeLeft=e.fee,extraLeft=extraMailFee,qtyLeft=e.qty;
+      for(const a of allocations){
+        a.saleFee=Mail.allocatedFee(feeLeft,a.qty,qtyLeft);a.extraMailFee=Mail.allocatedFee(extraLeft,a.qty,qtyLeft);
+        a.profit=a.qty*e.unitPrice-a.qty*a.unitCost-a.mailCost-a.saleFee-a.extraMailFee;
+        feeLeft-=a.saleFee;extraLeft-=a.extraMailFee;qtyLeft-=a.qty;
+      }
+      if(e.mailAccounting===true&&expiredBatchIds.length)assert(e.mailReviewConfirmed===true,'存在超过30天有效期的邮件，请核对并确认续卡损耗');
+      const s={...e,eventIndex,cost,mailCost,extraMailFee,mailEquivalent,allocations,expiredBatchIds,profit:e.qty*e.unitPrice-e.fee-cost-mailCost,voided:false};sales.push(s);byId.set(e.id,s);
+    }else if(e.type==='void'){
+      const target=byId.get(e.targetId);assert(target&&!target.voided,'这条记录不存在或已撤销');
+      if(target.type==='purchase'){
+        assert(target.remaining===target.qty,'该购入批次已有卖出，请先撤销对应卖出');assert(!target.renewalIds.length,'该邮件已有续卡，请先撤销对应续卡');target.remaining=0;
+      }else if(target.type==='renewal'){
+        assert(!soldFrom(target.batchId,target.eventIndex),'续卡后已有卖出，请先撤销对应卖出');assert(!renewedAfter(target.batchId,target.eventIndex),'请先撤销该邮件更晚的续卡');
+        const b=byId.get(target.batchId);b.mailCostRemaining-=target.fee;b.renewalIds=b.renewalIds.filter(id=>id!==target.id);b.expiresAt=b.renewalIds.length?byId.get(b.renewalIds.at(-1)).expiresAt:Mail.expiresAt(b.date);
+      }else{
+        assert(!target.allocations.some(a=>renewedAfter(a.batchId,target.eventIndex)),'卖出后已有续卡，请先撤销对应续卡再撤销卖出');for(const a of target.allocations){const b=byId.get(a.batchId);b.remaining+=a.qty;b.mailCostRemaining+=a.mailCost;}
+      }target.voided=true;
+    }else throw new Error('交易类型不支持');
   }
-  const active = batches.filter(b=>!b.voided), completed = sales.filter(s=>!s.voided);
-  const totals = {
-    stock: active.reduce((s,b)=>s+b.remaining,0),
-    inventoryCost: active.reduce((s,b)=>s+b.remaining*b.unitCost,0),
-    purchaseCost: active.reduce((s,b)=>s+b.qty*b.unitCost,0),
-    revenue: completed.reduce((s,e)=>s+e.qty*e.unitPrice,0),
-    fees: completed.reduce((s,e)=>s+e.fee,0),
-    soldCost: completed.reduce((s,e)=>s+e.cost,0),
-    profit: completed.reduce((s,e)=>s+e.profit,0),
-    sold: completed.reduce((s,e)=>s+e.qty,0)
-  };
-  for (const [key,val] of Object.entries(totals)) assert(Number.isSafeInteger(val) && Math.abs(val)<=MAX_MONEY, `汇总 ${key} 超出范围`);
-  return {batches,sales,totals};
+  const active=batches.filter(b=>!b.voided),completed=sales.filter(s=>!s.voided),activeRenewals=renewals.filter(r=>!r.voided),sum=(rows,fn)=>rows.reduce((s,e)=>s+fn(e),0);
+  const totals={stock:sum(active,b=>b.remaining),inventoryCost:sum(active,b=>b.remaining*b.unitCost+b.mailCostRemaining),purchaseCost:sum(active,b=>b.qty*b.unitCost),revenue:sum(completed,e=>e.qty*e.unitPrice),fees:sum(completed,e=>e.fee),mailFees:sum(activeRenewals,e=>e.fee)+sum(completed,e=>e.extraMailFee),soldMailFees:sum(completed,e=>e.mailCost),inventoryMailFees:sum(active,b=>b.mailCostRemaining),soldCost:sum(completed,e=>e.cost),profit:sum(completed,e=>e.profit),sold:sum(completed,e=>e.qty)};
+  for(const [key,val]of Object.entries(totals))assert(Number.isSafeInteger(val)&&Math.abs(val)<=MAX_MONEY,`汇总 ${key} 超出范围`);
+  return {batches,sales,renewals,totals};
 }
-function append(doc, command, catalog) {
-  const next = structuredClone(doc);
-  const e = {id:randomUUID(),date:command.date,note:command.note || '',type:command.type};
-  if(e.type === 'purchase') Object.assign(e,{ammoId:command.ammoId,qty:Number(command.qty),unitCost:money(command.price)});
-  else if(e.type === 'sale') Object.assign(e,{ammoId:command.ammoId,qty:Number(command.qty),unitPrice:money(command.price),fee:money(command.fee),batchId:command.batchId || null});
-  else if(e.type === 'void') e.targetId = command.targetId;
-  next.events.push(e); validateDoc(next,catalog); return next;
+function append(doc,command,catalog){
+  const next=structuredClone(doc),base=()=>({id:randomUUID(),date:command.date,note:command.note||'',type:command.type});
+  if(command.type==='purchase'){
+    const unitCost=money(command.price);
+    if(command.unit!==undefined){
+      const a=[...catalog,...doc.customAmmo].find(a=>a.id===command.ammoId);assert(a,'未知子弹');const size=Number(command.stackSize??Mail.stackSize(a));integer(size,'每格发数',1,10000);
+      let remaining=Mail.quantity(command.quantity,command.unit,size);const cap=Mail.capacity(size),groupId=randomUUID();let number=0;assert(Math.ceil(remaining/cap)<=1000,'一次最多记录1000封邮件');
+      while(remaining){const qty=Math.min(remaining,cap);next.events.push({...base(),ammoId:command.ammoId,qty,unitCost,mail:{stackSize:size,groupId,number:++number}});remaining-=qty;}
+    }else next.events.push({...base(),ammoId:command.ammoId,qty:Number(command.qty),unitCost});
+  }else if(command.type==='sale')next.events.push({...base(),ammoId:command.ammoId,qty:Number(command.qty),unitPrice:money(command.price),fee:money(command.fee),batchId:command.batchId||null,extraMailFee:money(command.extraMailFee??'0'),mailAccounting:command.mailAccounting===true,mailReviewConfirmed:command.mailReviewConfirmed===true});
+  else if(command.type==='renewal')next.events.push({...base(),batchId:command.batchId,fee:money(command.fee)});
+  else if(command.type==='void')next.events.push({...base(),targetId:command.targetId});
+  else throw new Error('交易类型不支持');validateDoc(next,catalog);return next;
 }
-module.exports = {blank,validateDoc,append,money};
+module.exports={blank,validateDoc,append,money};

@@ -3,7 +3,7 @@ const fs=require('node:fs');const path=require('node:path');const assert=require
 (async()=>{
 const dataDir=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'delta-ledger-test-'));
 const env={...process.env,DELTA_LEDGER_DATA:dataDir};delete env.ELECTRON_RUN_AS_NODE;
-const launchOptions=process.env.DELTA_TEST_PACKAGED?{executablePath:path.resolve('dist','三角洲子弹账本','DeltaLedger.exe'),args:[],env}:{args:[path.resolve(__dirname,'..')],env};
+const launchOptions=process.env.DELTA_TEST_PACKAGED?{executablePath:path.resolve('dist',`三角洲子弹账本-v${require('../package.json').version}`,'DeltaLedger.exe'),args:[],env}:{args:[path.resolve(__dirname,'..')],env};
 let app;
 try{
  app=await electron.launch(launchOptions);
@@ -12,11 +12,11 @@ try{
  await page.getByRole('button',{name:'＋ 记录购入',exact:true}).click();
  await page.locator('#ammo-search').fill('M855A1');
  await page.locator('#entry-ammo').selectOption('556x45mmm855a1-636');
- await page.locator('#entry-qty').fill('100');await page.locator('#entry-price').fill('1000');await page.locator('#entry-note').fill('界面测试第一批');await page.locator('#submit-entry').click();
+ await page.locator('#entry-unit').selectOption('round');await page.locator('#entry-qty').fill('100');await page.locator('#entry-price').fill('1000');await page.locator('.optional-note summary').click();await page.locator('#entry-note').fill('界面测试第一批');await page.locator('#submit-entry').click();
  await page.locator('#modal').waitFor({state:'hidden'});
  await page.locator('#quick-buy').click();
- await page.locator('#entry-price').fill('1500');await page.locator('#entry-note').fill('界面测试第二批');await page.locator('#submit-entry').click();await page.locator('#modal').waitFor({state:'hidden'});
- await page.getByRole('button',{name:'批次 · 2'}).click();
+ await page.locator('#entry-price').fill('1500');await page.locator('.optional-note summary').click();await page.locator('#entry-note').fill('界面测试第二批');await page.locator('#submit-entry').click();await page.locator('#modal').waitFor({state:'hidden'});
+ await page.getByRole('button',{name:'邮件 · 2'}).click();
  await page.screenshot({path:path.resolve('test-results','inventory.png')});
  await page.locator('#quick-sale').click();await page.locator('#entry-qty').fill('150');await page.locator('#entry-price').fill('2000');await page.locator('#entry-fee').fill('10000');await page.locator('#submit-entry').click();await page.locator('#modal').waitFor({state:'hidden'});
  let snapshot=await page.evaluate(()=>window.ledgerAPI.snapshot());assert.equal(snapshot.data.state.totals.stock,50);assert.equal(snapshot.data.state.totals.inventoryCost,7500000);assert.equal(snapshot.data.state.totals.profit,11500000);

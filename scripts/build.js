@@ -1,13 +1,14 @@
 const fs=require('node:fs');
 const path=require('node:path');
 const root=path.resolve(__dirname,'..');
-const target=path.join(root,'dist','三角洲子弹账本');
+const pkg=require('../package.json');
+const target=path.join(root,'dist',`三角洲子弹账本-v${pkg.version}`);
 fs.mkdirSync(target,{recursive:true});
 fs.cpSync(path.join(root,'node_modules','electron','dist'),target,{recursive:true});
-fs.renameSync(path.join(target,'electron.exe'),path.join(target,'DeltaLedger.exe'));
+fs.copyFileSync(path.join(target,'electron.exe'),path.join(target,'DeltaLedger.exe'));
+fs.unlinkSync(path.join(target,'electron.exe'));
 const appDir=path.join(target,'resources','app');fs.mkdirSync(appDir,{recursive:true});
-for(const file of ['main.js','preload.js','ledger.js','market.js','renderer.js','index.html','style.css','catalog.json','app.ico','README.md'])fs.copyFileSync(path.join(root,file),path.join(appDir,file));
-const pkg=require('../package.json');
+for(const file of ['main.js','preload.js','ledger.js','mail.js','market.js','renderer.js','index.html','style.css','mail.css','catalog.json','app.ico','README.md'])fs.copyFileSync(path.join(root,file),path.join(appDir,file));
 fs.writeFileSync(path.join(appDir,'package.json'),JSON.stringify({name:pkg.name,version:pkg.version,main:pkg.main}));
 fs.copyFileSync(path.join(root,'README.md'),path.join(target,'使用说明.md'));
 console.log('已生成：'+path.join(target,'DeltaLedger.exe'));

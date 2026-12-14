@@ -11,8 +11,9 @@ const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),asse
   app=await electron.launch({args:[path.resolve(__dirname,'..')],env});
   const page=await app.firstWindow();page.setDefaultTimeout(15000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.locator('#stats .stat').first().waitFor();
+  await page.waitForFunction(()=>!marketBusy);
   await app.evaluate(({BrowserWindow})=>{const window=BrowserWindow.getAllWindows()[0];window.webContents.executeJavaScript('');});
-  await page.evaluate(()=>{model.market={...model.market,error:'离线测试：保留缓存报价'};window.fixtureMarket=model.market;refreshMarket=async()=>{model.market=window.fixtureMarket;render();};});
+  await page.evaluate(m=>{model.market=m;window.fixtureMarket=m;refreshMarket=async()=>{model.market=window.fixtureMarket;render();};},{...require('../market').parseMarket(payload,require('../catalog.json').items),fetchedAt:now,error:'离线测试：保留缓存报价'});
   await page.locator('[data-view="catalog"]').click();
   assert.equal(await page.locator('.ammo-card').count(),119);
   await page.locator('[data-filter-kind="level"][data-filter-value="4"]').click();
