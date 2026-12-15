@@ -19,7 +19,7 @@
    return {...r,breakEven,price:estimate?price:null,quotedAt:q?.quotedAt,...(estimate||{gross:null,fee:null,net:null}),profit:estimate?estimate.net-r.cost:null,returnRate:estimate&&r.cost?(estimate.net-r.cost)/r.cost:null};
   });
   const covered=rows.filter(r=>r.profit!==null),missing=rows.filter(r=>r.profit===null),sum=(list,key)=>list.reduce((n,r)=>n+r[key],0);
-  return {rows,totalCost:sum(rows,'cost'),coveredCost:sum(covered,'cost'),excludedCost:sum(missing,'cost'),gross:sum(covered,'gross'),fee:sum(covered,'fee'),net:sum(covered,'net'),profit:sum(covered,'profit'),coveredCount:covered.length,missingCount:missing.length,totalQty:sum(rows,'qty'),coveredQty:sum(covered,'qty')};
+  return {rows,totalMails:rows.reduce((n,r)=>n+Math.ceil(r.mailEquivalent),0),totalCost:sum(rows,'cost'),coveredCost:sum(covered,'cost'),excludedCost:sum(missing,'cost'),gross:sum(covered,'gross'),fee:sum(covered,'fee'),net:sum(covered,'net'),profit:sum(covered,'profit'),coveredCount:covered.length,missingCount:missing.length,totalQty:sum(rows,'qty'),coveredQty:sum(covered,'qty')};
  }
  return {summarize,byDay,estimateSale,estimateInventory};
 });
