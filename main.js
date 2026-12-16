@@ -53,7 +53,7 @@ function handle(name,fn) { ipcMain.handle(name,(_event,arg)=>{const work=queue.t
 handle('snapshot',snapshot);
 // 网络请求独立于账本写入队列，断网或慢响应不阻塞买卖记录。
 ipcMain.handle('market-refresh',async()=>{const data=await market.refresh();priceHistory.record(data.quotes);if(historySyncEnabled)void priceHistory.syncAll(data.quotes);return {ok:true,data};});
-ipcMain.handle('price-history',async(_event,arg)=>{try{const id=typeof arg==='string'?arg:arg?.id,range=typeof arg==='string'?'7d':arg?.range||'7d';const cached=priceHistory.get(id,range);if(historySyncEnabled)await priceHistory.sync(id,market.snapshot().quotes[id]);return {ok:true,data:priceHistory.get(id,range)};}catch(e){return {ok:false,error:e.message};}});
+ipcMain.handle('price-history',async(_event,arg)=>{try{const id=typeof arg==='string'?arg:arg?.id,range=typeof arg==='string'?'7d':arg?.range||'7d';const cached=priceHistory.get(id,range);if(historySyncEnabled)void priceHistory.sync(id,market.snapshot().quotes[id]);return {ok:true,data:cached};}catch(e){return {ok:false,error:e.message};}});
 handle('market-source',()=>shell.openExternal('https://moligod.com/ammo-realtime'));
 handle('record',command=>{save(ledger.append(doc,command,catalog.items));return snapshot();});
 handle('batch-action',async command=>{
