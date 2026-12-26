@@ -88,7 +88,7 @@ function append(doc,command,catalog){
       let remaining=Mail.quantity(command.quantity,command.unit,size);const cap=Mail.capacity(size),groupId=randomUUID();let number=0;assert(Math.ceil(remaining/cap)<=1000,'一次最多记录1000封邮件');
       while(remaining){const qty=Math.min(remaining,cap);next.events.push({...base(),ammoId:command.ammoId,qty,unitCost,mail:{stackSize:size,groupId,number:++number}});remaining-=qty;}
     }else next.events.push({...base(),ammoId:command.ammoId,qty:Number(command.qty),unitCost});
-  }else if(command.type==='sale')next.events.push({...base(),ammoId:command.ammoId,qty:Number(command.qty),unitPrice:money(command.price),fee:money(command.fee),batchId:command.batchId||null,extraMailFee:money(command.extraMailFee??'0'),mailAccounting:command.mailAccounting===true,mailReviewConfirmed:command.mailReviewConfirmed===true});
+  }else if(command.type==='sale')next.events.push({...base(),ammoId:command.ammoId,qty:Number(command.qty),unitPrice:money(command.price),fee:command.feePerRound!==undefined?money(command.feePerRound)*Number(command.qty):money(command.fee),...(command.feePerRound!==undefined?{feePerRound:money(command.feePerRound)}:{}),batchId:command.batchId||null,extraMailFee:money(command.extraMailFee??'0'),mailAccounting:command.mailAccounting===true,mailReviewConfirmed:command.mailReviewConfirmed===true});
   else if(command.type==='renewal')next.events.push({...base(),batchId:command.batchId,fee:money(command.fee??'0')});
   else if(command.type==='void')next.events.push({...base(),targetId:command.targetId});
   else throw new Error('交易类型不支持');validateDoc(next,catalog);return next;
